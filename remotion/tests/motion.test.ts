@@ -1,0 +1,16 @@
+import {describe,it,expect} from 'vitest';
+import vocab from '../src/vocab';
+import type {Move,Focus,Transition} from '../src/vocab';
+import {cameraAt,requiredMargin,limitCamera,frustumCorners,depthPlanes} from '../src/motion/camera';
+import {easeInOutCubic,easeInCubic,easeOutCubic,easeOutBack,clamp01} from '../src/motion/easing';
+import {transitionStyle,overlapFrames} from '../src/motion/Transitions';
+import {checkContiguity} from '../src/Video';
+import {sample} from '../src/sample';
+import {bilinear} from '../src/motion/textures';
+const moves=vocab.camera_moves as Move[],focuses=vocab.camera_focus as Focus[];
+describe('camera endpoints and determinism',()=>{for(const move of moves)it(move,()=>{for(const p of [0,1]){const pose=cameraAt(move,p,0.5,'center',[0.5,0.5],9/16,38);expect(pose.position.every(Number.isFinite)).toBe(true);expect(pose).toEqual(cameraAt(move,p,0.5,'center',[0.5,0.5],9/16,38));}const a=cameraAt(move,0,0,'subject',[0.1,0.9],9/16,38),b=cameraAt(move,1,0,'subject',[0.1,0.9],9/16,38);const difference=a.position.reduce((n,v,i)=>n+Math.abs(v-b.position[i]),0);if(move==='static')expect(difference).toBeGreaterThan(0);else expect(difference).toBeLessThan(1e-10);});});
+describe('no exposed edges',()=>{for(const aspect of [9/16,16/9])for(const move of moves)for(const focus of focuses)for(const intensity of [0,0.5,1])it(`${aspect} ${move} ${focus} ${intensity}`,()=>{const subject:[number,number]=[0.1,0.85];const limited=limitCamera(move,intensity,focus,aspect,38,0.3,1.35,subject);expect(limited.margin).toBeLessThanOrEqual(1.35);expect(requiredMargin(move,limited.intensity,focus,aspect,38,0.3,subject)).toBeLessThanOrEqual(limited.margin+1e-9);for(let i=0;i<=40;i++)for(const z of depthPlanes(0.3))for(const [x,y] of frustumCorners(cameraAt(move,i/40,limited.intensity,focus,subject,aspect,38),aspect,38,z)){expect(Math.abs(x)).toBeLessThanOrEqual(aspect*limited.margin+1e-3);expect(Math.abs(y)).toBeLessThanOrEqual(limited.margin+1e-3);}});});
+it('easing endpoints',()=>{for(const fn of [easeInOutCubic,easeInCubic,easeOutCubic,easeOutBack]){expect(fn(0)).toBeCloseTo(0);expect(fn(1)).toBeCloseTo(1);}expect(clamp01(-1)).toBe(0);expect(clamp01(2)).toBe(1);});
+it('transition frame math and caps',()=>{expect(overlapFrames(12,3,60,5)).toBe(2);for(const type of vocab.transitions as Transition[]){expect(transitionStyle(type,0)).toEqual(transitionStyle(type,0));expect(transitionStyle(type,1)).toBeTruthy();}expect(transitionStyle('fade',0).opacity).toBe(0);expect(transitionStyle('fade',1).opacity).toBe(1);expect(transitionStyle('depth_wipe',1).clipPath).toBe('none');});
+it('contiguity rejects gaps',()=>{expect(()=>checkContiguity(sample)).not.toThrow();const broken=structuredClone(sample);broken.scenes[0].start_f=1;expect(()=>checkContiguity(broken)).toThrow('full duration');});
+it('depth bilinear sampling is near-white',()=>{const data=new Uint8ClampedArray([0,0,0,255,255,255,255,255,0,0,0,255,255,255,255,255]);expect(bilinear(data,2,2,0.5,0.5)).toBeCloseTo(0.5);});

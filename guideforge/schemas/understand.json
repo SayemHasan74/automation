@@ -1,0 +1,153 @@
+{
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string"
+    },
+    "game_context": {
+      "type": "string"
+    },
+    "speech_language": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "suitability": {
+      "type": "object",
+      "properties": {
+        "is_gta_guide": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "is_gta_guide",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "claim": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "tip",
+              "location",
+              "glitch",
+              "money_method",
+              "fact",
+              "opinion",
+              "other"
+            ]
+          },
+          "time_s": {
+            "type": "number"
+          },
+          "evidence": {
+            "type": "string",
+            "enum": [
+              "spoken",
+              "on_screen",
+              "visual",
+              "mixed"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "claim",
+          "type",
+          "time_s",
+          "evidence",
+          "confidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "key_moments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "time_s": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "importance": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "needs_screenshot": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "time_s",
+          "description",
+          "importance",
+          "needs_screenshot"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "on_screen_text": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "risk_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "mod_or_cheat_tool",
+          "real_world_harm",
+          "explicit_content",
+          "needs_verification",
+          "misleading_title",
+          "none"
+        ]
+      }
+    }
+  },
+  "required": [
+    "topic",
+    "game_context",
+    "speech_language",
+    "summary",
+    "suitability",
+    "claims",
+    "key_moments",
+    "on_screen_text",
+    "risk_flags"
+  ],
+  "additionalProperties": false
+}

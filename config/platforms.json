@@ -1,0 +1,32 @@
+{
+  "youtube": {
+    "title_max": 100,
+    "description_max": 5000,
+    "tags_total_chars_max": 500,
+    "hashtags_max": 5,
+    "vertical_max_seconds": 180,
+    "enabled": true,
+    "notes": ""
+  },
+  "facebook": {
+    "caption_max": 2000,
+    "hashtags_max": 5,
+    "max_seconds": 90,
+    "enabled": true,
+    "notes": ""
+  },
+  "instagram": {
+    "caption_max": 2200,
+    "hashtags_max": 8,
+    "max_seconds": 90,
+    "enabled": true,
+    "notes": ""
+  },
+  "tiktok": {
+    "caption_max": 2000,
+    "hashtags_max": 6,
+    "max_seconds": 180,
+    "enabled": true,
+    "notes": ""
+  }
+}

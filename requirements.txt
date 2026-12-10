@@ -1,0 +1,22 @@
+pydantic>=2
+python-dotenv
+filelock
+rich
+yt-dlp
+tzdata; sys_platform == "win32"
+jsonschema
+Pillow
+faster-whisper
+av<19
+edge-tts
+
+numpy
+opencv-python-headless
+
+fonttools
+
+python-telegram-bot==22.8
+requests
+google-api-python-client
+google-auth-oauthlib
+google-auth-httplib2

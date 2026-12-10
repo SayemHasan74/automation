@@ -1,0 +1,1 @@
+"""GuideForge foundation package."""

@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "properties": {
+    "could_search": {
+      "type": "boolean"
+    },
+    "checked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "claim_id": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "contradicted",
+              "unverifiable"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "source_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "claim_id",
+          "verdict",
+          "note",
+          "source_urls"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "extra_context": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "could_search",
+    "checked",
+    "extra_context"
+  ],
+  "additionalProperties": false
+}

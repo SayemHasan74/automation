@@ -1,0 +1,17 @@
+.venv/
+data/
+.env
+config/local.json
+__pycache__/
+node_modules/
+*.pyc
+.DS_Store
+Thumbs.db
+remotion/out/
+.pytest_cache/
+
+remotion/node_modules/
+remotion/.remotion/
+
+data/secrets/
+config/local_discovery.json

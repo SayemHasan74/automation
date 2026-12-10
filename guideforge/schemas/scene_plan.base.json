@@ -1,0 +1,145 @@
+{
+  "type": "object",
+  "properties": {
+    "music_mood": {
+      "type": "string",
+      "x-vocab": "music_moods"
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "beat_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "layout": {
+            "type": "string",
+            "x-vocab": "layouts"
+          },
+          "visual": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "x-vocab": "visual_sources"
+              },
+              "key_frame_id": {
+                "type": "string"
+              },
+              "image_prompt": {
+                "type": "string"
+              },
+              "depth_hint": {
+                "type": "string",
+                "x-vocab": "depth_hints"
+              },
+              "reference_strength": {
+                "type": "string",
+                "x-vocab": "reference_strengths"
+              }
+            },
+            "required": [
+              "source",
+              "key_frame_id",
+              "image_prompt",
+              "depth_hint",
+              "reference_strength"
+            ],
+            "additionalProperties": false
+          },
+          "camera": {
+            "type": "object",
+            "properties": {
+              "move": {
+                "type": "string",
+                "x-vocab": "camera_moves"
+              },
+              "intensity": {
+                "type": "number"
+              },
+              "focus": {
+                "type": "string",
+                "x-vocab": "camera_focus"
+              }
+            },
+            "required": [
+              "move",
+              "intensity",
+              "focus"
+            ],
+            "additionalProperties": false
+          },
+          "text_stack": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "x-vocab": "text_roles"
+                },
+                "emphasis": {
+                  "type": "boolean"
+                },
+                "depth_layer": {
+                  "type": "integer"
+                },
+                "enter": {
+                  "type": "string",
+                  "x-vocab": "text_enter"
+                },
+                "exit": {
+                  "type": "string",
+                  "x-vocab": "text_exit"
+                }
+              },
+              "required": [
+                "text",
+                "role",
+                "emphasis",
+                "depth_layer",
+                "enter",
+                "exit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "transition_out": {
+            "type": "string",
+            "x-vocab": "transitions"
+          },
+          "sfx": {
+            "type": "string",
+            "x-vocab": "sfx"
+          }
+        },
+        "required": [
+          "id",
+          "beat_ids",
+          "layout",
+          "visual",
+          "camera",
+          "text_stack",
+          "transition_out",
+          "sfx"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "music_mood",
+    "scenes"
+  ],
+  "additionalProperties": false
+}

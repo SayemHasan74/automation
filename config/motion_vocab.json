@@ -1,0 +1,86 @@
+{
+  "layouts": [
+    "full_image",
+    "image_with_text_stack",
+    "text_only",
+    "split"
+  ],
+  "visual_sources": [
+    "key_frame_restyle",
+    "generated_background",
+    "map_style",
+    "ui_style",
+    "abstract_background"
+  ],
+  "depth_hints": [
+    "foreground_subject",
+    "landscape",
+    "ui_panel",
+    "flat"
+  ],
+  "reference_strengths": [
+    "low",
+    "medium"
+  ],
+  "camera_moves": [
+    "push_in",
+    "pull_out",
+    "orbit",
+    "parallax_drift",
+    "static"
+  ],
+  "camera_focus": [
+    "center",
+    "left",
+    "right",
+    "top",
+    "bottom",
+    "subject"
+  ],
+  "text_roles": [
+    "headline",
+    "keyword",
+    "number",
+    "subtitle"
+  ],
+  "text_enter": [
+    "fly_in",
+    "rise",
+    "drop",
+    "tilt_in",
+    "scale_pop",
+    "fade"
+  ],
+  "text_exit": [
+    "fly_out",
+    "sink",
+    "tilt_out",
+    "scale_out",
+    "fade"
+  ],
+  "transitions": [
+    "depth_wipe",
+    "cut",
+    "fade",
+    "whip"
+  ],
+  "sfx": [
+    "none",
+    "whoosh",
+    "hit",
+    "ding",
+    "riser"
+  ],
+  "music_moods": [
+    "calm",
+    "energetic",
+    "tense",
+    "upbeat",
+    "none"
+  ],
+  "caption_styles": [
+    "pop3d",
+    "flat",
+    "off"
+  ]
+}

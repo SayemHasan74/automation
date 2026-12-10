@@ -1,0 +1,10 @@
+import type {Enter,Exit} from './text/textMotion';
+import type {Role} from './text/textLayout';
+import type {Focus,Move,Layout,DepthHint,Transition} from './vocab';
+export type Motion={depth_strength:number;plane_margin_max:number;fov:number;vignette:number;light_sweep:boolean;shadow:{opacity:number;blur_px:number;offset:[number,number]};split:{margin_pct:number;top_pct:number;height_pct:number;radius_px:number};depth_segments?:[number,number]};
+export type Style={background?:{active:string};colors:{primary:string;accent:string;shadow:string};fonts:Record<string,string>;captions:{mode:string;style:"pop3d"|"flat"|"off";position:string;max_words_on_screen:number;highlight_current_word:boolean;font:"heading"|"body"};text3d:{depth:number;bevel:number;shadow_strength:number;stack_overlap:number;sizes:Record<Role,number>;enter_frames:number;exit_frames:number;side_darken:number;flat?:boolean};camera:Record<string,unknown>;transitions:{default?:string;duration_frames?:number};motion:Motion};
+export type Word={word:string;start_ms?:number;end_ms?:number;start_f:number;end_f:number;beat_id:string;scene_id:string;emphasis:boolean};
+export type Scene={id:string;start_f:number;end_f:number;in_overlap_f:number;out_overlap_f:number;kind:'background'|'restyle'|'generated';layout:Layout;depth_hint:DepthHint;image:string;depth:string|null;fg:string|null;bg:string|null;shadow:string|null;background_video:string|null;camera:{move:Move;intensity:number;focus:Focus;subject_center:[number,number]};transition_in:{type:Transition;frames:number};text_stack:TextItem[];words:Word[];beat_ids:string[]};
+export type TextItem={text:string;role:Role;emphasis?:boolean;depth_layer:0|1|2|3;enter:Enter;exit:Exit;appear_f:number;exit_start_f:number};
+export type Manifest={fonts:{heading:string;body:string};words:Word[];glyph_test?:boolean;job_id:string;fps:number;width:number;height:number;duration_frames:number;format:string;style:Style;scenes:Scene[]};
+export type SceneProps={scene:Scene;style:Style;fps:number;size:{width:number;height:number};p:number;index:number;compositionFrame?:number};

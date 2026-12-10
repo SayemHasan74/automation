@@ -1,0 +1,2 @@
+import {Composition} from 'remotion';import {Video} from './Video';import {sample} from './sample';
+export const Root=()=> <Composition id="Video" component={Video} durationInFrames={sample.duration_frames} fps={sample.fps} width={sample.width} height={sample.height} defaultProps={sample} calculateMetadata={({props})=>({durationInFrames:props.duration_frames,fps:props.fps,width:props.width,height:props.height})}/>;

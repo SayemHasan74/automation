@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "properties": {
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "script",
+              "scene_plan",
+              "scene",
+              "voice",
+              "packaging"
+            ]
+          },
+          "scene_id": {
+            "type": "string"
+          },
+          "instruction": {
+            "type": "string"
+          },
+          "voice_name": {
+            "type": "string"
+          },
+          "voice_rate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "scene_id",
+          "instruction",
+          "voice_name",
+          "voice_rate"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "suggested_rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "actions",
+    "suggested_rules"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,1 @@
+export const TextLighting=()=> <><ambientLight intensity={0.75}/><directionalLight position={[-3,4,5]} intensity={1.5}/><directionalLight position={[3,0,3]} intensity={0.5}/><directionalLight position={[0,3,-2]} intensity={0.8}/></>;

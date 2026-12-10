@@ -1,0 +1,48 @@
+{
+  "name": "default",
+  "background": {
+    "active": "",
+    "fit": "cover"
+  },
+  "fonts": {
+    "heading": "",
+    "body": ""
+  },
+  "colors": {
+    "primary": "#FFFFFF",
+    "accent": "#FFC400",
+    "shadow": "#000000"
+  },
+  "captions": {
+    "mode": "word_by_word",
+    "position": "lower_third",
+    "max_words_on_screen": 4,
+    "highlight_current_word": true
+  },
+  "text3d": {
+    "depth": 0.25,
+    "bevel": 0.02,
+    "shadow_strength": 0.5
+  },
+  "camera": {
+    "default_move": "push_in",
+    "intensity": 0.6
+  },
+  "animation_presets": [
+    "push_in",
+    "pull_out",
+    "orbit",
+    "parallax_drift",
+    "fly_in",
+    "fly_out",
+    "stack_reveal"
+  ],
+  "transitions": {
+    "default": "depth_wipe",
+    "duration_frames": 12
+  },
+  "image_style": {
+    "look": "clean stylized 3D-render look, bold colors, soft cinematic lighting, shallow depth of field",
+    "avoid": "real logos, watermarks, readable text inside the image, exact copies of game screenshots"
+  }
+}

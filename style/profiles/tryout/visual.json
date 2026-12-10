@@ -1,0 +1,81 @@
+{
+  "name": "default",
+  "background": {
+    "active": "",
+    "fit": "cover"
+  },
+  "fonts": {
+    "heading": "",
+    "body": ""
+  },
+  "colors": {
+    "primary": "#C6AD32",
+    "accent": "#F2F0E6",
+    "shadow": "#3C2F2B"
+  },
+  "captions": {
+    "mode": "word_by_word",
+    "style": "pop3d",
+    "position": "lower_third",
+    "max_words_on_screen": 5,
+    "highlight_current_word": true,
+    "font": "heading"
+  },
+  "text3d": {
+    "depth": 0.25,
+    "bevel": 0.02,
+    "shadow_strength": 0.5,
+    "stack_overlap": 0.55,
+    "sizes": {
+      "headline": 0.3,
+      "keyword": 0.22,
+      "number": 0.34,
+      "subtitle": 0.14
+    },
+    "enter_frames": 14,
+    "exit_frames": 10,
+    "side_darken": 0.45
+  },
+  "camera": {
+    "default_move": "static",
+    "intensity": 0
+  },
+  "animation_presets": [
+    "push_in",
+    "pull_out",
+    "orbit",
+    "parallax_drift",
+    "fly_in",
+    "fly_out",
+    "stack_reveal"
+  ],
+  "transitions": {
+    "default": "cut",
+    "duration_frames": 0
+  },
+  "image_style": {
+    "look": "clean stylized 3D-render look, bold colors, soft cinematic lighting, shallow depth of field",
+    "avoid": "real logos, watermarks, readable text inside the image, exact copies of game screenshots"
+  },
+  "motion": {
+    "depth_strength": 0.3,
+    "plane_margin_max": 1.35,
+    "fov": 38,
+    "vignette": 0.35,
+    "light_sweep": true,
+    "shadow": {
+      "opacity": 0.5,
+      "blur_px": 18,
+      "offset": [
+        0.03,
+        -0.04
+      ]
+    },
+    "split": {
+      "margin_pct": 4,
+      "top_pct": 7,
+      "height_pct": 58,
+      "radius_px": 36
+    }
+  }
+}

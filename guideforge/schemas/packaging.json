@@ -1,0 +1,72 @@
+{
+  "type": "object",
+  "properties": {
+    "pinned_comment": {
+      "type": "string"
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "youtube",
+              "facebook",
+              "instagram",
+              "tiktok"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "hook": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "cover_text": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hashtags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "platform",
+          "title",
+          "hook",
+          "caption",
+          "description",
+          "cover_text",
+          "language",
+          "keywords",
+          "hashtags"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "pinned_comment",
+    "packages"
+  ],
+  "additionalProperties": false
+}

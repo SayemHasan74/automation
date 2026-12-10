@@ -1,0 +1,673 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Render manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "job_id",
+    "fps",
+    "width",
+    "height",
+    "duration_frames",
+    "format",
+    "style",
+    "scenes",
+    "fonts",
+    "words"
+  ],
+  "properties": {
+    "job_id": {
+      "type": "string"
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "duration_frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "format": {
+      "type": "string"
+    },
+    "style": {
+      "type": "object",
+      "required": [
+        "colors",
+        "fonts",
+        "captions",
+        "text3d",
+        "camera",
+        "transitions",
+        "motion"
+      ],
+      "properties": {
+        "colors": {
+          "type": "object",
+          "required": [
+            "primary",
+            "accent",
+            "shadow"
+          ],
+          "properties": {
+            "primary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "accent": {
+              "type": "string",
+              "minLength": 1
+            },
+            "shadow": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "fonts": {
+          "type": "object"
+        },
+        "captions": {
+          "type": "object",
+          "required": [
+            "mode",
+            "style",
+            "position",
+            "max_words_on_screen",
+            "highlight_current_word",
+            "font"
+          ],
+          "properties": {
+            "mode": {
+              "type": "string"
+            },
+            "style": {
+              "enum": [
+                "pop3d",
+                "flat",
+                "off"
+              ]
+            },
+            "position": {
+              "enum": [
+                "lower_third",
+                "center",
+                "upper_third",
+                "bottom"
+              ]
+            },
+            "max_words_on_screen": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "highlight_current_word": {
+              "type": "boolean"
+            },
+            "font": {
+              "enum": [
+                "heading",
+                "body"
+              ]
+            }
+          }
+        },
+        "text3d": {
+          "type": "object",
+          "required": [
+            "depth",
+            "bevel",
+            "shadow_strength",
+            "stack_overlap",
+            "sizes",
+            "enter_frames",
+            "exit_frames",
+            "side_darken"
+          ],
+          "properties": {
+            "depth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bevel": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shadow_strength": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stack_overlap": {
+              "type": "number",
+              "minimum": 0
+            },
+            "side_darken": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sizes": {
+              "type": "object",
+              "required": [
+                "headline",
+                "keyword",
+                "number",
+                "subtitle"
+              ],
+              "properties": {
+                "headline": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "keyword": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "number": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "subtitle": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            },
+            "enter_frames": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "exit_frames": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "flat": {
+              "type": "boolean"
+            }
+          }
+        },
+        "camera": {
+          "type": "object"
+        },
+        "transitions": {
+          "type": "object"
+        },
+        "motion": {
+          "type": "object",
+          "required": [
+            "depth_strength",
+            "plane_margin_max",
+            "fov",
+            "vignette",
+            "light_sweep",
+            "shadow",
+            "split",
+            "depth_segments"
+          ],
+          "properties": {
+            "depth_strength": {
+              "type": "number",
+              "minimum": 0
+            },
+            "plane_margin_max": {
+              "type": "number",
+              "minimum": 1
+            },
+            "fov": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 179
+            },
+            "vignette": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "light_sweep": {
+              "type": "boolean"
+            },
+            "depth_segments": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "shadow": {
+              "type": "object",
+              "required": [
+                "opacity",
+                "blur_px",
+                "offset"
+              ],
+              "properties": {
+                "opacity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "blur_px": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "offset": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "split": {
+              "type": "object",
+              "required": [
+                "margin_pct",
+                "top_pct",
+                "height_pct",
+                "radius_px"
+              ],
+              "properties": {
+                "margin_pct": {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 50
+                },
+                "top_pct": {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 100
+                },
+                "height_pct": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 100
+                },
+                "radius_px": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "background": {
+          "type": "object"
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start_f",
+          "end_f",
+          "in_overlap_f",
+          "out_overlap_f",
+          "id",
+          "kind",
+          "layout",
+          "depth_hint",
+          "image",
+          "depth",
+          "fg",
+          "bg",
+          "shadow",
+          "background_video",
+          "camera",
+          "transition_in",
+          "text_stack",
+          "words",
+          "beat_ids"
+        ],
+        "properties": {
+          "start_f": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_f": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "in_overlap_f": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "out_overlap_f": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "background",
+              "restyle",
+              "generated"
+            ]
+          },
+          "layout": {
+            "enum": [
+              "full_image",
+              "image_with_text_stack",
+              "text_only",
+              "split"
+            ]
+          },
+          "depth_hint": {
+            "enum": [
+              "foreground_subject",
+              "landscape",
+              "ui_panel",
+              "flat"
+            ]
+          },
+          "image": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fg": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bg": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shadow": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "background_video": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "camera": {
+            "type": "object",
+            "required": [
+              "move",
+              "intensity",
+              "focus",
+              "subject_center"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "move": {
+                "enum": [
+                  "push_in",
+                  "pull_out",
+                  "orbit",
+                  "parallax_drift",
+                  "static"
+                ]
+              },
+              "focus": {
+                "enum": [
+                  "center",
+                  "left",
+                  "right",
+                  "top",
+                  "bottom",
+                  "subject"
+                ]
+              },
+              "intensity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "subject_center": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          },
+          "transition_in": {
+            "type": "object",
+            "required": [
+              "type",
+              "frames"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "depth_wipe",
+                  "cut",
+                  "fade",
+                  "whip"
+                ]
+              },
+              "frames": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "text_stack": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text",
+                "role",
+                "depth_layer",
+                "enter",
+                "exit",
+                "appear_f",
+                "exit_start_f"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "headline",
+                    "keyword",
+                    "number",
+                    "subtitle"
+                  ]
+                },
+                "depth_layer": {
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "enter": {
+                  "enum": [
+                    "fly_in",
+                    "rise",
+                    "drop",
+                    "tilt_in",
+                    "scale_pop",
+                    "fade"
+                  ]
+                },
+                "exit": {
+                  "enum": [
+                    "fly_out",
+                    "sink",
+                    "tilt_out",
+                    "scale_out",
+                    "fade"
+                  ]
+                },
+                "appear_f": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "exit_start_f": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "word",
+                "start_f",
+                "end_f"
+              ],
+              "properties": {
+                "word": {
+                  "type": "string"
+                },
+                "start_f": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end_f": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "beat_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "required": [
+        "heading",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "heading": {
+          "type": "string",
+          "pattern": "^fonts/[^/\\\\]+\\.(woff|ttf|otf)$"
+        },
+        "body": {
+          "type": "string",
+          "pattern": "^fonts/[^/\\\\]+\\.(woff|ttf|otf)$"
+        }
+      }
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "word",
+          "start_f",
+          "end_f",
+          "emphasis",
+          "scene_id",
+          "beat_id"
+        ],
+        "properties": {
+          "word": {
+            "type": "string"
+          },
+          "start_f": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_f": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "emphasis": {
+            "type": "boolean"
+          },
+          "scene_id": {
+            "type": "string"
+          },
+          "beat_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "glyph_test": {
+      "type": "boolean"
+    },
+    "asset_hash": {
+      "type": "string"
+    },
+    "render_scale": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "type": "object",
+  "properties": {
+    "profile_name": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "style_guide_md": {
+      "type": "string"
+    },
+    "visual": {
+      "type": "object",
+      "properties": {
+        "colors": {
+          "type": "object",
+          "properties": {
+            "primary": {
+              "type": "string"
+            },
+            "accent": {
+              "type": "string"
+            },
+            "shadow": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "primary",
+            "accent",
+            "shadow"
+          ],
+          "additionalProperties": false
+        },
+        "captions": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string"
+            },
+            "position": {
+              "type": "string"
+            },
+            "max_words_on_screen": {
+              "type": "integer"
+            },
+            "highlight_current_word": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "style",
+            "position",
+            "max_words_on_screen",
+            "highlight_current_word"
+          ],
+          "additionalProperties": false
+        },
+        "camera": {
+          "type": "object",
+          "properties": {
+            "default_move": {
+              "type": "string"
+            },
+            "intensity": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "default_move",
+            "intensity"
+          ],
+          "additionalProperties": false
+        },
+        "transitions": {
+          "type": "object",
+          "properties": {
+            "default": {
+              "type": "string"
+            },
+            "duration_frames": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "default",
+            "duration_frames"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "colors",
+        "captions",
+        "camera",
+        "transitions"
+      ],
+      "additionalProperties": false
+    },
+    "music_mood": {
+      "type": "string"
+    },
+    "voice_rate": {
+      "type": "string"
+    },
+    "unsupported_effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "effect": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "effect",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "profile_name",
+    "summary",
+    "style_guide_md",
+    "visual",
+    "music_mood",
+    "voice_rate",
+    "unsupported_effects"
+  ],
+  "additionalProperties": false
+}
