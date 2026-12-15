@@ -38,7 +38,7 @@ def ready(workspace: Any) -> tuple[Path,Any,str]:
 def test_migration_config_and_export(workspace: Any) -> None:
     root,cfg,job=ready(workspace)
     with closing(connect(root/'data/guideforge.db')) as db:
-        migrate(db);migrate(db);assert db.execute('SELECT count(*) FROM schema_migrations').fetchone()[0]==2
+        migrate(db);migrate(db);assert db.execute('SELECT count(*) FROM schema_migrations').fetchone()[0]==4
         assert {r['name'] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")} >= {'drafts','approvals','schedule_runs'}
     approve_job(job,root=root,config=cfg);assert run_job(job,root=root,config=cfg)=='published'
     for platform in cfg.platforms.enabled:

@@ -4,7 +4,7 @@ import shutil
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
-from guideforge.errors import SourceError
+from guideforge.errors import SourceError,ToolError
 from guideforge.subprocess_utils import run_command
 
 
@@ -25,7 +25,11 @@ def probe(media: Path) -> dict[str, Any]:
         fps = float(Fraction(video.get("r_frame_rate","0/1")))
     except (ValueError,ZeroDivisionError):
         fps = 0.0
-    duration = float(payload.get("format",{}).get("duration") or video.get("duration") or 0)
+    duration=0.0
+    for value in (video.get('duration'),payload.get('format',{}).get('duration')):
+        try:duration=float(value)
+        except (TypeError,ValueError):continue
+        if duration>0:break
     return {"width":int(video.get("width",0)),"height":int(video.get("height",0)),"fps":fps,"duration_s":duration,"has_audio":any(s.get("codec_type")=="audio" for s in payload.get("streams",[])),"video_codec":video.get("codec_name","")}
 
 
@@ -38,4 +42,5 @@ def check_duration(duration: float, maximum: int) -> None:
 
 def extract_frame(source: Path, timestamp: float, target: Path) -> None:
     target.parent.mkdir(parents=True,exist_ok=True)
-    run_command([tool("ffmpeg"),"-y","-ss",f"{timestamp:.6f}","-i",str(source),"-frames:v","1","-q:v","2",str(target)],timeout=60)
+    run_command([tool("ffmpeg"),"-y","-ss",f"{timestamp:.6f}","-i",str(source),"-frames:v","1","-threads:v","1","-q:v","2","-update","1",str(target)],timeout=60)
+    if not target.is_file() or not target.stat().st_size:raise ToolError(f'No video frame was available at {timestamp:.3f}s')

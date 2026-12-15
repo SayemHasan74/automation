@@ -62,3 +62,7 @@ Default caps are three videos, forty Codex calls, forty image calls and **five A
 Never paste tokens into Telegram, scripts or committed config. Keep them in `.env`, with OAuth files in ignored `data/secrets/`. `auth status` reports status, not values. A token can be set and still lack the necessary account permission; the first real owner test is essential. If a network interruption leaves upload status uncertain, inspect the platform before forcing another attempt.
 
 `publish.meta_api_version` defaults to the currently documented `v27.0`; it is configurable when Meta versions change. Export remains usable without any publisher credentials.
+
+## Dashboard connections
+
+Settings → Platforms → Connect starts the existing YouTube or TikTok browser sign-in flow on the PC. Its status updates while the owner signs in. Disconnect moves the saved token to trash. Facebook and Instagram use their existing credential fields and setup instructions. Enabling public publishing still requires typing YES, and each video still requires approval.

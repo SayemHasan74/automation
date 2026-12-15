@@ -43,6 +43,8 @@ class CodexRunner:
         return work
 
     def run_process(self,args: list[str],prompt: str,timeout: int,work: Path,env: dict[str,str]) -> Any:
+        from guideforge.terminal import tool_line
+        tool_line('codex:cmd',__import__('json').dumps(args,ensure_ascii=False))
         return run_with_timeout_killtree(args,prompt,timeout,work,env)
 
     def _redact(self, text: str) -> str:

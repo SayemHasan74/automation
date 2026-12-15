@@ -45,7 +45,7 @@ def unpin(job_id: str, stage: str, *, config: Config | None = None, root: Path |
         set_status(ctx.db,job_id,'queued')
 
 
-def write_patched_version(job_id: str, stage: str, result: StageResult, files: dict[str,Path | bytes | str], note: str, *, config: Config | None = None, root: Path | None = None) -> Path:
+def write_patched_version(job_id: str, stage: str, result: StageResult, files: dict[str,Path | bytes | str], note: str, *, config: Config | None = None, root: Path | None = None, queue: bool = True) -> Path:
     with pipeline_lock(ensure_data(config or get_config(),root or repo_root())), open_job(job_id,config=config,root=root) as ctx:
         selected=next((s for s in get_stages() if s.name==stage),None)
         if selected is None:raise GuideForgeError('Unknown patch stage')
@@ -73,5 +73,6 @@ def write_patched_version(job_id: str, stage: str, result: StageResult, files: d
         with ctx.db:
             ctx.db.execute('INSERT INTO job_stages(job_id,stage,version,status,input_hash,started_at,finished_at,result_path) VALUES (?,?,?,?,?,?,?,?)',(job_id,stage,version,result.status,input_hash,now(),now(),(folder/'result.json').relative_to(ctx.job_dir).as_posix()))
             ctx.db.execute('DELETE FROM kv WHERE key=?',(f'pin:{job_id}:{stage}',))
-        atomic_text(folder/'.done',input_hash);set_status(ctx.db,job_id,'queued')
+        atomic_text(folder/'.done',input_hash)
+        if queue:set_status(ctx.db,job_id,'queued')
         return folder

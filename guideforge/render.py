@@ -45,7 +45,7 @@ def concurrency(config: Config) -> int:
 
 
 def command(kind: str,manifest: Path,public: Path,out: Path,scale: float,gl: str,config: Config,*,frames: tuple[int,int] | None = None,frame: int | None = None,root: Path | None = None,muted: bool = True) -> list[str]:
-    args=[find_node(),str(cli_path(root)),kind,'src/index.ts','Video',str(out.resolve()),f'--props={manifest.resolve()}',f'--public-dir={public.resolve()}',f'--gl={gl}',f'--scale={scale}','--log=error']
+    args=[find_node(),str(cli_path(root)),kind,'src/index.ts','Video',str(out.resolve()),f'--props={manifest.resolve()}',f'--public-dir={public.resolve()}',f'--gl={gl}',f'--scale={scale}','--log=info']
     if kind=='render':
         args.extend([f'--concurrency={concurrency(config)}','--codec=h264',f'--crf={config.render.crf}','--pixel-format=yuv420p'])
         if muted:args.append('--muted')
@@ -63,14 +63,14 @@ def progress_fraction(line: str) -> float | None:
 
 def _execute(kind: str,manifest: Path,public: Path,out: Path,scale: float,*,config: Config,root: Path | None = None,report: Callable[[str],None] | None = None,frames: tuple[int,int] | None = None,frame: int | None = None,muted: bool = True) -> RenderRun:
     root=root or repo_root();started=time.monotonic();warnings=[];last=0
-    if report:report("Rendered 0%")
+    if report and kind=="render":report("Rendered 0%")
     out.parent.mkdir(parents=True,exist_ok=True)
     def on_line(line: str) -> None:
         nonlocal last
         progress=progress_fraction(line)
         if progress is not None and int(progress*10)>last:
             last=int(progress*10)
-            if report:report(f'Rendered {int(progress*100)}%')
+            if report and kind=="render":report(f'Rendered {int(progress*100)}%')
         if '[NO-EDGES]' in line:
             warning=line[line.index('[NO-EDGES]'):]
             if warning not in warnings:
@@ -83,7 +83,7 @@ def _execute(kind: str,manifest: Path,public: Path,out: Path,scale: float,*,conf
         if result.returncode==0:
             if not out.is_file():raise RenderError(f'Remotion succeeded but did not produce {out.name}')
             if attempt:warnings.append('rendered with software GL (slow)')
-            if report:report('Rendered 100%')
+            if report and kind=='render':report('Rendered 100%')
             return RenderRun(gl,time.monotonic()-started,list(dict.fromkeys(warnings)))
         combined=result.stderr+'\n'+result.stdout
         if attempt==0 and re.search(r'\b(GL|WebGL|GPU|ANGLE|context lost|context creation)\b',combined,re.I):continue

@@ -28,6 +28,10 @@ def register(registry: StageRegistry) -> None:
             if ctx.config.llm.provider=='fake':
                 from guideforge.fixtures import packaging
                 raw=packaging(hook,enabled)
+                if feedback:
+                    for package in raw['packages']:
+                        if package['platform']=='youtube':package['title']='GTA route planning: choose your approach'
+                        package['caption']=hook+'\nPlan the approach before your next move.'
             else:
                 qc=ctx.previous('qc');images=[ctx.stage_dir('qc')/qc.files[key] for key in ('sheet','cover_1')]
                 original=ctx.complete
@@ -43,7 +47,12 @@ def register(registry: StageRegistry) -> None:
             job=get_job(ctx.db,ctx.job_id);seen=ctx.db.execute('SELECT url FROM seen_sources WHERE source_key=?',(job['source_key'],)).fetchone()
             source=seen['url'] if seen else job['source_url'] if job['source_url'].startswith(('https://','http://')) else ''
             result=postprocess(raw,ctx.config,specs,source_url=source,owner_script=script.get('mode')=='owner_script' or job['source_key'].startswith('script:'))
+            from guideforge.editing import apply_package_edits
+            apply_package_edits(ctx.job_dir,result)
             files={'json':'packages.json','summary':'packaging.md'}
+            disclosure=ctx.stage_dir('visuals')/'media_sources.md'
+            if disclosure.is_file():
+                atomic_text(folder/'media_sources.md',disclosure.read_text(encoding='utf-8'));files['media_disclosure']='media_sources.md'
             atomic_text(folder/'packages.json',json.dumps(result,indent=2,ensure_ascii=False))
             for package in result['packages']:
                 name='post_'+package['platform']+'.txt';atomic_text(folder/name,paste_text(package));files[package['platform']]=name

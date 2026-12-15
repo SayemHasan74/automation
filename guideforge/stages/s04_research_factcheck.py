@@ -16,11 +16,11 @@ def register(registry: StageRegistry) -> None:
     class FactcheckStage(Stage):
         name='research_factcheck'
         order=4
-        version='1'
+        version='2'
         reads=['understand']
         uses_style=False
         uses_llm=True
-        config_keys=('llm','factcheck')
+        config_keys=('llm','factcheck','style.active')
 
         def run(self, ctx: JobContext) -> StageResult:
             understanding=stage_json(ctx,'understand','json')

@@ -19,15 +19,20 @@ def scene_payload(data: dict[str,Any]) -> dict[str,Any]:
     return result
 
 
-def check_scene_plan(data: dict[str,Any], script: dict[str,Any], config: Config, vocab: dict[str,list[str]], key_frame_ids: set[str]) -> tuple[dict[str,Any],list[str],list[str]]:
+def check_scene_plan(data: dict[str,Any], script: dict[str,Any], config: Config, vocab: dict[str,list[str]], key_frame_ids: set[str], *, allow_reference_reuse: bool = False) -> tuple[dict[str,Any],list[str],list[str]]:
     if not isinstance(data,dict):
         return {},['Scene plan must be a JSON object'],[]
     if not isinstance(script,dict) or not isinstance(script.get('beats'),list) or any(not isinstance(beat,dict) or not all(key in beat for key in ('id','kind','text')) for beat in script['beats']):
         return {},['Scene checks require valid script beats with id, kind and text'],[]
     result=scene_payload(data)
+    cards={scene['id']:scene.pop('guide_card') for scene in result.get('scenes',[]) if isinstance(scene,dict) and 'id' in scene and 'guide_card' in scene}
     errors=list(jsonschema.Draft202012Validator(build_scene_plan_schema(vocab)).iter_errors(result))
+    from guideforge.car_guide import card_schema
+    for card in cards.values():errors.extend(jsonschema.Draft202012Validator(card_schema()).iter_errors(card))
     if errors:
         return result,['Scene schema: '+error.message for error in errors],[]
+    for scene in result['scenes']:
+        if scene['id'] in cards:scene['guide_card']=cards[scene['id']]
     problems: list[str]=[]
     warnings: list[str]=[]
     scenes=result['scenes']
@@ -58,11 +63,14 @@ def check_scene_plan(data: dict[str,Any], script: dict[str,Any], config: Config,
         if not minimum_sec<=seconds<=cfg.max_scene_sec:
             problems.append(f'Scene {label} lasts {seconds:.2f}s; need {cfg.min_scene_sec} to {cfg.max_scene_sec}s; beats cannot be split')
         visual=scene['visual']
+        prompt=visual['image_prompt'].casefold()
+        if len(prompt.split())<12 or not any(word in prompt for word in ('day','night','morning','evening','sunset','sunrise','light','lit','shadow','camera','angle','view','overhead','top-down')):
+            warnings.append(f'Scene {label}: image prompt needs a concrete setting, time/light and camera angle')
         identity=visual['key_frame_id']
         if visual['source']=='key_frame_restyle':
             if identity not in key_frame_ids:
                 problems.append(f'Scene {label} needs an extracted key frame id')
-            if identity in used_frames:
+            if identity in used_frames and not allow_reference_reuse:
                 problems.append(f'Key frame {identity} is used more than once')
             used_frames.add(identity)
         elif identity:

@@ -1,0 +1,16 @@
+{
+  "video_kind": "GTA update news explainer",
+  "audience": "Players wanting confirmed changes and practical consequences",
+  "structure_hint": "What changed, why it matters, what to do",
+  "scene_needs": [
+    "A recap list scene of the confirmed changes."
+  ],
+  "packaging_wording": "Use a neutral news headline and clearly qualify uncertainty.",
+  "must_include": [
+    "Separate confirmed information from unverified rumours."
+  ],
+  "avoid": [
+    "Presenting rumours as established fact."
+  ],
+  "description": "Calmer, neutral explainers about game updates and their implications."
+}

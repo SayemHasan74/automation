@@ -60,6 +60,8 @@ def set_background(name: str,style: str | None = None,*,root: Path | None = None
     effective=effective_files(root/"style",profile)["visual.json"]
     data=json.loads(effective.read_text(encoding="utf-8"))
     data.setdefault("background",{"fit":"cover"})["active"]="" if name=="none" else name
+    data["background"]["file"]="" if name=="none" else name
+    data["background"].setdefault("mode","fallback")
     atomic_text(path,json.dumps(data,indent=2,ensure_ascii=False)+"\n")
     return path
 
@@ -127,7 +129,17 @@ def add_music(source: Path,mood: str, *, root: Path | None = None,force: bool = 
     from guideforge.motion_vocab import load_vocab
     root=root or repo_root()
     if mood not in load_vocab(root)['music_moods']:raise GuideForgeError('Choose a music mood from run.py vocab show')
-    target=_add_audio(source,'music',mood+'_'+source.stem,root=root,force=force);index=root/'assets/music/index.json';items=json.loads(index.read_text(encoding='utf-8')) if index.is_file() else [];items=[item for item in items if item['file']!=target.name];items.append({'file':target.name,'moods':[mood]});atomic_text(index,json.dumps(items,indent=2)+'\n');return target
+    target=_add_audio(source,'music',mood+'_'+source.stem,root=root,force=force);index=root/'assets/music/index.json';items=json.loads(index.read_text(encoding='utf-8')) if index.is_file() else [];items=[item for item in items if item['file']!=target.name];items.append({'file':target.name,'moods':[mood]});atomic_text(index,json.dumps(items,indent=2)+'\n')
+    from guideforge.config import load_config
+    if load_config(root).audio.music_analyze_on_add:
+        try:
+            from guideforge.music import analyze_tracks
+            analyze_tracks(target.name,root=root)
+        except Exception:
+            # Keep a valid asset entry if analysis tools/audio are unavailable.
+            import logging
+            logging.getLogger('guideforge.music').warning('Music added but analysis unavailable; run music analyze later')
+    return target
 
 
 def add_sfx(source: Path,name: str, *, root: Path | None = None,force: bool = False) -> Path:

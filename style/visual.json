@@ -1,8 +1,10 @@
 {
   "name": "default",
   "background": {
-    "active": "",
-    "fit": "cover"
+    "active": "sunset_palms.png",
+    "fit": "cover",
+    "file": "",
+    "mode": "fallback"
   },
   "fonts": {
     "heading": "",
@@ -77,5 +79,260 @@
       "height_pct": 58,
       "radius_px": 36
     }
+  },
+  "image_avoid": [
+    "generic stock-photo look",
+    "plastic skin",
+    "random text or logos",
+    "extra fingers",
+    "over-smoothed 3D render",
+    "watermarks"
+  ],
+  "guide": {
+    "enabled": false,
+    "map_min_views": 3,
+    "map_max_views": 3,
+    "map_hold_seconds": 1.8,
+    "map_difference_bits": 2,
+    "review_attempts": 2,
+    "analysis_sample_seconds": 0.5,
+    "frame_top_pct": 31.51,
+    "frame_height_pct": 38.02,
+    "frame_margin_pct": 3.61,
+    "headline_top_pct": 8.85,
+    "headline_height_pct": 21.9,
+    "caption_top_pct": 75.52,
+    "caption_height_pct": 10,
+    "analysis_instructions": "This is a vehicle/location guide. Find the real vehicle, container, nearby landmarks, approach, and result. Extract matching gameplay moments. For EACH key moment include kind (gameplay or map) and source_bounds [left,top,right,bottom] in 0..1 relative to the ORIGINAL video frame, enclosing only the game viewport, excluding the old captions, borders and blank space. For maps, identify up to three DISTINCT useful available map zoom levels from whole map (zoom_rank 0) through regional/street views to closest pin (zoom_rank 4). Use their actual timestamps. Do not invent a zoom level that is absent. Mark every map and guide-critical location screenshot as importance 5 and needs_screenshot true. Include gameplay screenshots too, never just maps. Inspect the supplied contact sheets carefully. Inspect the beginning, middle and end and the whole transcript. Identify the supported car identity and real-world inspiration, region, directions, entrance/yard/container/trailer/ramps, and demonstrated tools/unlocks/locks/trackers/registration/garage requirements. Record useful source evidence even when a claim needs verification. The crop must include the complete game view and any visible watermark or legally required credit; do not crop only the car or strip credits. For each screenshot include shot_role (vehicle_hero, location, interaction or map), vehicle_visibility (full_three_quarter, full_side, rear_only, partial or none), quality_score 0–5, and map_marker_visible. Find the MOST attractive usable view of the COMPLETE car, preferably front/side three-quarter or full side with all wheels and body visible. Search the whole video, including later driving views; do not choose a tight rear or exhaust close-up just because it appears first. Keep separate source frames for the actual approach and interaction. Do not assume all car guides use containers, trailers or the same steps. Extract source_bounds for the entire useful game view, not a tight crop of only the bumper or character. Prefer sharp unobstructed map frames, including the actual MOST zoomed-in final marker view. Read the FULL transcript for the vehicle name and real-life inspiration, then cross-check the visible car. Record an explicitly stated real-life make/model as its own fact claim with spoken/mixed evidence; distinguish inspiration from the GTA vehicle name. Never invent an identity based only on resemblance. Capture multiple distinct useful location and interaction moments with needs_screenshot=true: a wide establishing/approach view, the identifiable entrance or target structure, and the relevant interaction or interior. Use shot_role location or interaction accurately. This applies to any garage, building, driveway, yard or container actually shown, not a fixed container template. Capture these even when they are less visually dramatic than the car hero. Return vehicle_identity separately from factual/promotional claims. Read the transcript AND on-screen text; a silent video can still name its car in a title or label. name contains only the supported vehicle/model or real-life inspiration, without free, price or availability language; kind distinguishes in_game, inspiration, source_label or unknown. evidence_text records the actual name-bearing words; evidence is spoken, on_screen, mixed or none. A readable McLaren label supports naming a McLaren-inspired car even if a free/availability claim is dropped. Do not upgrade McLaren to McLaren Senna unless the source supports Senna. Use empty name and evidence none when no usable name is present; do not guess from visual resemblance.",
+    "scene_instructions": "For EVERY scene choose a matching real key_frame_id from the supplied frames. Use key_frame_restyle with medium reference_strength and strict source fidelity. Keep source locations, landmarks, containers and the actual car exact; redraw materials, lighting and clothing visibly, while keeping every guide landmark and the car model correct. Never generate a substitute car, character or setting. Reuse an appropriate gameplay reference when needed. Use split layout and up to three short headline keywords per scene; captions are rendered separately. If real map frames exist, include one dedicated map scene using the available clear source evidence. Three views are preferred, but one or two are sufficient. Do not lengthen the script solely to fit a map-view quota; visuals will fit readable views to the narration time. The renderer follows the saved map mode: Auto may replay a suitable source map zoom without source audio or transition through real map views; Discrete holds separate screenshots. Leave sufficient narration time for map context and a final close-up hold. Keep narration aligned with what those frames demonstrate. Do not invent a map if none exists. Use the best full-car hero reference for the hook and a good whole-car view for any closing beauty shot. For each later scene choose the correct role: location frame for directions, interaction frame for the actual action, and real maps for the route. Never fill a new guide with container-opening scenes unless THIS video actually demonstrates that step. Arrange map steps consistently wide-to-closest and reserve time to hold the final closest location view. A map alone does not teach the on-foot/driving approach. Include multiple DISTINCT source location/interaction frames around the map: establishing approach, recognizable entrance/target structure, and the actual interaction/interior when available. Show up to guide.location_min_views useful distinct evidence views in separate matching scenes, in the source-specific logical order. Keep their narration beats separate. Never repeat one place image for all directions, invent a container, or substitute hero car shots for the entrance. Preserve the real layout and target-identifying features in every regenerated illustration. Map coverage is adaptive, never a hard view-count or total-hold-time requirement. Use a suitable muted source map clip when it fits, otherwise show the clearest available screenshot(s). Never reject a guide because three views are unavailable.",
+    "review_instructions": "Compare image 1 (source gameplay) with image 2 (newly drawn illustration). faithful=true only when the same vehicle model/livery, container color/location, road arrangement, buildings and landmarks needed to follow the guide remain correct. Rendering style, lighting, surface detail, character clothing and a small camera-angle shift MAY change. Preserve meaningful in-game lettering and vehicle graphics; font rendering can differ, but do not erase location identifiers. visibly_redrawn=true only when this is an actual visibly new illustration with changed material/lighting treatment and/or clothing/viewpoint, not just a resized or nearly identical screenshot. Reject unrelated Overwatch characters, invented cars or changed guide geography. Explain concrete issues; accept stylistic change when the guide remains faithful. For a HERO shot, hero_shot_ok is true only if the complete car is attractively visible (preferably side/front three-quarter), with its overall body and wheels readable. Reject tight rear-bumper/exhaust-only views and cut-off cars. For non-hero interaction/location/map images, hero_shot_ok may be true without requiring a whole-car beauty shot. Do not invent details hidden in the source to justify a named vehicle. Return outfit_changed=true only if the source character has a visibly different everyday outfit in the new illustration. If no character outfit is visible in the source, return true as not applicable; do not add a character. If the visible outfit is unchanged, return false and explain what must change. Keep the car, action and navigational landmarks faithful. Check hairstyle_changed separately: if the source shows the character hair, accept only a clearly different natural haircut/length/arrangement, not just recoloring, a lighting change or an identical hairstyle. If hair is not visible (or there is no character), return true as not applicable and do not add a person or remove a necessary hat. Both outfit_changed and hairstyle_changed must be checked; preserve the demonstrated action, car and navigational landmarks.",
+    "map_scan_radius_seconds": 4,
+    "map_scan_step_seconds": 0.5,
+    "map_scan_max_frames": 36,
+    "map_scan_instructions": "Inspect these timestamped SOURCE frames around the map portions of the vehicle guide. Select up to three genuinely distinct views from whole-map zoom out to closest zoom on the location pin. Return only timestamps actually printed on these supplied frames, exact source_bounds [left,top,right,bottom] normalized to the ORIGINAL video frame for the game/map viewport (excluding old captions/borders), kind map, and zoom_rank 0 (whole map) through 4 (closest pin). Keep the entire visible map in the crop. Do not select gameplay, transitional overlays, repeated zoom levels or invent absent views. Prefer three useful views when available. One or two clear views are sufficient; never fabricate extra zoom levels. Each description must describe the actual zoom level and visible real location. Also report whether an actual continuous source map zoom is present. For zoom return has_zoom, start_s, end_s (choose supplied timestamps), and source_bounds enclosing the complete map viewport including any visible required credit. If there is no usable continuous zoom, set has_zoom false. Do not mistake an edit/cut between maps for a continuous zoom. Grade each map frame with quality_score and map_marker_visible, set shot_role map and vehicle_visibility none. The final chosen screenshot MUST be the most zoomed-in useful location view actually present, not an arbitrary frame from the middle of the zoom. Search the later end of the map section carefully. Include wide, intermediate and closest steps when one view is unclear, preserving consistent actual geography and the same location. Avoid blurry transition frames and repeated scales. Judge whether a viewer can locate the destination from the visible marker, roads and landmarks. Prioritize a clear readable screenshot over extra zoom steps. If only one useful map view exists, select it. Insufficient count is not a failure; keep the best real evidence.",
+    "presentation": {
+      "template": "stacked_editorial",
+      "base_width": 1080,
+      "base_height": 1920,
+      "base_fps": 30,
+      "header_text": "LOCATION GUIDE",
+      "game_label": "",
+      "header_top_pct": 3.54,
+      "header_margin_pct": 5.56,
+      "header_font_px": 25,
+      "header_tracking_px": 3,
+      "tag_top_pct": 6.25,
+      "tag_tracking_px": 4,
+      "label_color": "#FFD3A5",
+      "headline_y_px": [
+        0,
+        135,
+        270
+      ],
+      "headline_left_pct": [
+        8,
+        16,
+        24
+      ],
+      "headline_font_px": [
+        150,
+        165,
+        150
+      ],
+      "long_font_px": [
+        130,
+        135,
+        130
+      ],
+      "long_word_chars": 7,
+      "character_width_ratio": 0.56,
+      "headline_line_height": 0.95,
+      "headline_tracking_px": -4,
+      "headline_rotate_deg": [
+        -1,
+        -3,
+        2
+      ],
+      "headline_colors": [
+        "#FFF5E7",
+        "#FFCC98",
+        "#FFF5E7"
+      ],
+      "extrusion_colors": [
+        "#F0A58C",
+        "#DB806F",
+        "#D46A6D",
+        "#C45766",
+        "#AF405B",
+        "#9A344F",
+        "#8B294C",
+        "#762044",
+        "#631B3F",
+        "#4D1435",
+        "#330E2B"
+      ],
+      "extrusion_step_px": 1,
+      "shadow_offset_px": [
+        16,
+        22
+      ],
+      "shadow_blur_px": 28,
+      "shadow_color": "#12001AD9",
+      "perspective_px": 1200,
+      "row_delay_frames": 7,
+      "letter_delay_frames": 2,
+      "letter_damping": 14,
+      "letter_stiffness": 100,
+      "letter_mass": 0.75,
+      "letter_start_z_px": -500,
+      "letter_start_scale": 0.65,
+      "letter_vectors": [
+        [
+          -180,
+          -95,
+          50,
+          -65,
+          -20
+        ],
+        [
+          170,
+          100,
+          -65,
+          60,
+          22
+        ],
+        [
+          0,
+          -200,
+          75,
+          0,
+          -12
+        ],
+        [
+          -95,
+          170,
+          0,
+          75,
+          16
+        ],
+        [
+          95,
+          -125,
+          -35,
+          -75,
+          0
+        ]
+      ],
+      "background_scale": [
+        1.04,
+        1.14
+      ],
+      "background_overlay": "linear-gradient(180deg,rgba(24,4,38,.83),rgba(45,8,54,.49) 47%,rgba(17,3,29,.96))",
+      "frame_radius_px": 14,
+      "frame_border_px": 3,
+      "frame_border_color": "#FFD4A896",
+      "frame_shadow_y_px": 30,
+      "frame_shadow_blur_px": 65,
+      "frame_background": "#1C1325",
+      "image_enter_delay_frames": 9,
+      "image_damping": 18,
+      "image_stiffness": 75,
+      "image_enter_x_px": 240,
+      "image_enter_y_px": 130,
+      "image_enter_z_px": -450,
+      "image_enter_rotate_y_deg": 45,
+      "animate_maps": false,
+      "stamp_top_pct": 70.57,
+      "stamp_right_pct": 4.17,
+      "stamp_max_width_pct": 82,
+      "stamp_background": "#FFC493",
+      "stamp_color": "#3A153B",
+      "stamp_font_px": 25,
+      "stamp_tracking_px": 2,
+      "stamp_padding_px": [
+        13,
+        21
+      ],
+      "stamp_rotate_deg": -5,
+      "stamp_shadow_px": [
+        4,
+        6
+      ],
+      "stamp_shadow_color": "#A7355B",
+      "caption_font_px": 68,
+      "caption_line_height": 1.25,
+      "caption_max_chars": 48,
+      "caption_word_gap_px": 9,
+      "caption_active_scale": 1.07,
+      "caption_color": "#FFF5ED",
+      "caption_active_color": "#FFC58F",
+      "caption_shadow_y_px": 5,
+      "caption_shadow_blur_px": 8,
+      "frame_fit": "cover",
+      "frame_focus_pct": [
+        50,
+        50
+      ],
+      "body_font_weight": 400
+    },
+    "headline_max_lines": 3,
+    "reuse_matching_frames": true,
+    "redraw_instructions": "Create a visibly NEW cinematic, photorealistic GTA-style guide illustration from the FIRST source image. Redraw the surfaces, lighting, material detail and character clothing so the new illustration is clearly different from the screenshot. Follow the attached STYLE examples for high-detail game-like realism, not their particular car or location. Keep the source vehicle model, livery, container color and position, roads, buildings, map pin and guide landmarks exact. Change the visible character clothing to a different everyday outfit. A small camera-angle shift is allowed only if every guide-critical detail remains recognizable. Do not simply upscale, sharpen, color-filter or trace the screenshot. Do not add Overwatch, fantasy or hero-shooter characters. Output only the gameplay illustration; no captions, border, header or channel background. Whenever source character hair is visible, give the character a clearly different natural hairstyle (cut, length or arrangement) AND a different everyday outfit. Do not keep the same hair while changing only clothes, or create a fantasy/hero-shooter character. If no character or hair is visible, do not invent one just to change it.",
+    "card_instructions": "Create scene labels for an editable car-guide video template. Return one card per supplied scene. Each card has scene_id, a short uppercase tag above the headline, headline_lines (exactly THREE short uppercase lines, usually one or two words each, arranged like FIND / THE / CONTAINER), and a short uppercase stamp under the picture. Use concrete source-supported narration keywords and locations; never invent a vehicle model, game version, price or availability. Keep each line under 14 characters when possible, and the stamp under 28 characters. Choose specific action phrases, not generic route-planning filler. These are graphic labels, not more narration.",
+    "recipe_name": "Thrax-style reusable car-location guide",
+    "map_mode": "auto",
+    "map_final_hold_seconds": 2.5,
+    "map_max_speed": 1.25,
+    "map_transition_frames": 8,
+    "map_zoom_scale": [
+      0.96,
+      1.0
+    ],
+    "reuse_rights": "Owner-supplied reference; reuse rights not independently confirmed.",
+    "allowed_hook_openers": [
+      "hey",
+      "hi",
+      "hello",
+      "today i",
+      "today we"
+    ],
+    "narration_forbidden_patterns": [
+      "\\b(?:video|footage|clip)\\b",
+      "\\bthe\\s+(?:player|character|protagonist|gamer|uploader|creator)\\b",
+      "\\b(?:he|she|they)\\s+(?:then\\s+)?(?:opens|walks|enters|drives|gets|moves|takes|goes|leaves)\\b",
+      "\\bwe\\s+(?:can\\s+)?see\\b"
+    ],
+    "require_action_steps": true,
+    "action_step_pattern": "\\b(?:you|your|go|head|open|check|look|find|drive|enter|take|use|follow|turn|walk|approach|interact|reverse|park|wait|scan|buy|get|keep|return|make)\\b",
+    "prefer_full_car_hero": true,
+    "hero_visibility_preference": [
+      "full_three_quarter",
+      "full_side",
+      "partial",
+      "rear_only",
+      "none"
+    ],
+    "script_instructions": "Write a presenter-to-viewer how-to guide, NEVER a reaction, recap or third-person description of someone else playing. Speak directly as YOU/your and use clear action commands: Head to..., Look for..., Open..., Get in..., Drive out.... A short intro such as Today I will show you where to find this car is welcome. Observed claims are evidence, not wording to copy: The player opens a yellow container becomes Open the yellow container. Never say the video, the footage, the clip, the player, the character, we can see, or the video then shows. Keep uncertainty and verification findings in review notes only, never spoken narration. Omit unusable claims rather than adding a disclaimer. Do not invent a vehicle name, exact location or requirement. Never assume every guide has a container, trailer or lock: include only the actual actions and place shown in THIS source. Expand supported directions and interactions when rewriting a short draft; never pad with a description of what the source video does. Start every car guide with a short first-person promise: Today I will show you how to find the [supported real-life make/model]-inspired car. Use the source transcript and analyzed identity claims to name the inspiration when supported; do not call it the actual branded vehicle. If unavailable or contradicted, use the supported GTA vehicle name or this car instead of guessing. Spread supported directions into short separate beats for the regional/map context, actual approach/landmarks, exact entrance and interaction when shown. These are steps, not a requirement for additional independent facts; reuse the same applicable claim IDs across steps. Provide enough separate narration beats for the hero, map, and multiple useful location/interaction views without filler. Teach the usable source-demonstrated steps directly. Do not speak verification status, availability disclaimers or hedging such as unconfirmed, not independently verified, reportedly, players report, or availability may differ. Keep verification findings in review/factcheck files. Omit unusable claims rather than speaking them with a disclaimer; never invent facts or claim independent confirmation. Use vehicle_identity.name in the opening when evidence is spoken/on_screen/mixed. A readable source label is enough to name its stated inspiration; it does not establish price, free availability, spawn conditions or an exact game model. Keep those separate. Never substitute this car when a supported name is provided.",
+    "hero_instructions": "This is a car HERO illustration. Show the complete recognizable car with its wheels and overall body, in an attractive front/side three-quarter or full side view. Never use a tight rear-bumper, exhaust, trunk or cropped-tail close-up as the hero. Recompose the supported car into a clean wider card without cutting it off; use the source to preserve its identifiable model/livery. Keep location identifiers faithful, but allow a useful small viewpoint shift. Do not invent a container, trailer or an interaction that is absent from the source. Preserve a clear margin around the full vehicle.",
+    "location_min_views": 3,
+    "scene_repair_attempts": 3,
+    "require_outfit_change": true,
+    "verification_voice_rule": "Teach the usable source-demonstrated steps directly. Do not speak verification status, availability disclaimers or hedging such as unconfirmed, not independently verified, reportedly, players report, or availability may differ. Keep verification findings in review/factcheck files. Omit unusable claims rather than speaking them with a disclaimer; never invent facts or claim independent confirmation.",
+    "spoken_caveat_patterns": [
+      "\\b(?:unconfirmed|unverified|reportedly)\\b",
+      "\\b(?:not|never|cannot|can.t|couldn.t|hasn.t|haven.t|isn.t|aren.t)\\s+(?:been\\s+|be\\s+)?(?:independently\\s+)?(?:confirmed|verified)\\b",
+      "\\b(?:availability|location|spawn|access)\\s+(?:(?:may|might|could)\\s+(?:differ|vary|change)|(?:is|has|have)\\s+not\\b)",
+      "\\bplayers?\\s+report\\b",
+      "\\b(?:not\\s+guaranteed|cannot\\s+guarantee|can.t\\s+guarantee)\\b"
+    ],
+    "opening_prefix": "",
+    "hook_max_words": 24,
+    "evidence_max_frames": 8,
+    "identity_repair_attempts": 2,
+    "require_hairstyle_change": true,
+    "require_game_in_hook": true,
+    "game_name_fallback": "GTA",
+    "unnamed_area_phrase": "this area",
+    "identity_instructions": "Inspect the attached INDIVIDUAL FULL-SOURCE frames, not just the old contact sheets. First identify the actual car using body silhouette, grille, headlights/tail lights, vents, wing, badge and readable labels. Research with internet search to compare those distinguishing details with GTA vehicle references and real-life inspirations; do not guess a precise model from color alone. Return vehicle_identity: real_life_name is the supported real-life make/model inspiration; gta_name is the actual in-game name when identified; name is real_life_name when available, otherwise gta_name. kind is inspiration or in_game accordingly, and evidence can be visual_research when researched visual matching supports the identity; confidence must reflect the evidence. Record supporting URLs and distinguishing features in evidence_text. If only the supported manufacturer is clear, use that manufacturer as the inspiration rather than inventing a more precise model. Never copy a car name from style examples or reuse a previous video identity. Establish the actual GTA game if supported by the source and research; use GTA rather than inventing a version when uncertain. Independently inspect the actual map frames for an area/district/place name. Return map_location.area_name as the exact readable source name, or empty if absent/unreadable; do not invent it from approximate geography. Pick real source reference_moment_ids that let the viewer locate the destination, with actual roads, marker and visible landmarks; explain concrete approach landmarks in landmarks. navigable means a viewer could find the destination using these real map and approach views. Do not invent a clearer map or alter its geography. Return map_location.source_bounds normalized to the ORIGINAL attached source frame, enclosing the COMPLETE useful map viewport including its area labels, roads and destination marker. Do not crop a random narrow slip or only the final marker. For no map use [0,0,1,1]. These bounds will control the actual screenshots and map video crop."
   }
 }

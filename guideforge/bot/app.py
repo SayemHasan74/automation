@@ -60,6 +60,18 @@ def selftest(config: Config | None = None,root: Path | None = None) -> list[dict
     handle_callback(ctx,1,'texts:'+job);handle_callback(ctx,1,'approve:'+job);handle_callback(ctx,1,'export:'+job)
     handle_callback(ctx,1,'redo:'+job);handle_text(ctx,1,'Make the hook clearer.');assert ctx.pending_redo is None
     with database(ctx) as db:assert db.execute('SELECT status FROM jobs WHERE id=?',(job,)).fetchone()[0]=='awaiting_review'
+    from PIL import Image,ImageDraw
+    from guideforge.bot.handlers import handle_upload
+    sample=ensure_data(cfg,root)/'uploads/selftest-photo.png';pic=Image.new('RGB',(320,200),'#762F8E');ImageDraw.Draw(pic).rectangle((30,40,200,150),fill='#FAC032');pic.save(sample)
+    handle_text(ctx,1,'/new');handle_text(ctx,1,'/style');handle_callback(ctx,1,'style:car-guide');handle_upload(ctx,1,sample);handle_text(ctx,1,'/media');handle_text(ctx,1,'/bg none');handle_text(ctx,1,'/music energetic')
+    from guideforge.media import tool
+    from guideforge.subprocess_utils import run_command
+    video=sample.with_suffix('.mp4')
+    run_command([tool('ffmpeg'),'-y','-f','lavfi','-i','testsrc2=size=320x240:rate=10:duration=3','-c:v','libx264','-pix_fmt','yuv420p',str(video)],timeout=30)
+    handle_upload(ctx,1,video,'/frames 3');handle_text(ctx,1,'/media');handle_text(ctx,1,'/draft')
+    assert any('attached images' in event.get('text','') for event in messenger.events)
+    assert any('Attached source frames' in event.get('text','') for event in messenger.events)
+    assert any('Changes:' in event.get('text','') for event in messenger.events)
     for event in messenger.events:print(json.dumps(event,ensure_ascii=False))
     return messenger.events
 
@@ -81,11 +93,16 @@ def _run_bot(config: Config | None = None,root: Path | None = None, *, dry_run: 
     from guideforge.bot.telegram_adapter import TelegramMessenger
     application=Application.builder().token(token).build();state={};shutdown=threading.Event()
     async def startup(app: Any) -> None:
-        loop=asyncio.get_running_loop();messenger=TelegramMessenger(app.bot,int(owner),loop);ctx=BotContext(config,root,messenger,int(owner),dry_run=dry_run);runner=JobRunner(config,root,messenger,lambda job:review_job(ctx,job));ctx.runner=runner;state.update(ctx=ctx,runner=runner)
+        loop=asyncio.get_running_loop();messenger=TelegramMessenger(app.bot,int(owner),loop);ctx=BotContext(config,root,messenger,int(owner),dry_run=dry_run)
+        from guideforge.service import AppService
+        service=AppService(config,root,dry_run=dry_run);service.messenger=messenger;service.runner.messenger=messenger;service.runner.review=lambda job:review_job(ctx,job);service.scheduler.messenger=messenger;service.bot_connected=True;ctx.service=service;runner=service.runner;ctx.runner=runner;state.update(ctx=ctx,runner=runner,service=service)
         # The notification and synchronous Messenger methods execute outside the async loop.
         try:await asyncio.to_thread(notify_start,ctx)
         except Exception:logging.getLogger('guideforge.bot').warning('Startup notification unavailable; polling will retry')
-        runner.start()
+        service.start();service.event(None,'bot_started')
+        if config.dashboard.enabled:
+            from guideforge.server.app import serve
+            serve(service,background=True)
         def pending_reviews() -> None:
             with database(ctx) as db:jobs=[row['id'] for row in db.execute("SELECT id FROM jobs WHERE status='awaiting_review' ORDER BY created_at")]
             for job in jobs:runner.submit(lambda identifier=job:review_job(ctx,identifier))
@@ -96,14 +113,26 @@ def _run_bot(config: Config | None = None,root: Path | None = None, *, dry_run: 
                 try:
                     if time.monotonic()-last_reload>=60:
                         fresh=load_config(root);fresh=dry_config(fresh) if dry_run else fresh;ctx.config=fresh;runner.config=fresh;scheduler.config=fresh;last_reload=time.monotonic()
-                    scheduler.tick()
+                    # The service owns the single scheduler loop.
                     if time.monotonic()-last_update>=ctx.config.bot.update_check_hours*3600:
                         from guideforge.operations import git_status
                         status=git_status(root,fetch=True)
-                        if status.get('updates',0):messenger.send_text(f"Update available: {status['updates']} commits, send /update")
+                        if status.get('updates',0):service.event(None,'update_available');messenger.send_text(f"Update available: {status['updates']} commits, send /update")
                         last_update=time.monotonic()
                 except Exception:logging.getLogger('guideforge.bot').exception('Bot maintenance failed')
         threading.Thread(target=maintenance,name='GuideForge-maintenance',daemon=True).start()
+    albums: dict[str,dict[str,Any]]={}
+    async def flush_album(group: str) -> None:
+        await asyncio.sleep(.8)
+        batch=albums.pop(group,None)
+        if not batch:return
+        from guideforge.bot.part11 import uploaded
+        try:await asyncio.to_thread(uploaded,batch['ctx'],batch['paths'],batch['caption'])
+        except Exception as exc:
+            from guideforge.bot.handlers import show_error
+            await asyncio.to_thread(show_error,batch['ctx'],exc)
+        finally:
+            for path in batch['paths']:path.unlink(missing_ok=True)
     async def message(update: Any,telegram_context: Any) -> None:
         ctx=state.get('ctx')
         if ctx is None:return
@@ -119,6 +148,13 @@ def _run_bot(config: Config | None = None,root: Path | None = None, *, dry_run: 
             name=sanitize_name(Path(getattr(media,'file_name',None) or ('photo.jpg' if incoming.photo else 'video.mp4')).name)
             folder=ensure_data(ctx.config,root)/'uploads';path=folder/(str(update.update_id)+'-'+name)
             remote=await media.get_file();await remote.download_to_drive(path)
+            if incoming.media_group_id:
+                group=str(incoming.media_group_id);batch=albums.setdefault(group,{'ctx':ctx,'paths':[],'caption':''})
+                batch['paths'].append(path)
+                if incoming.caption:batch['caption']=incoming.caption
+                task=batch.get('task')
+                if task:task.cancel()
+                batch['task']=asyncio.create_task(flush_album(group));return
             try:await asyncio.to_thread(handle_upload,ctx,user,path,incoming.caption or '',original_name=name)
             finally:path.unlink(missing_ok=True)
         elif incoming.text:await asyncio.to_thread(handle_text,ctx,user,incoming.text)
@@ -135,7 +171,7 @@ def _run_bot(config: Config | None = None,root: Path | None = None, *, dry_run: 
         else:logging.getLogger('guideforge.bot').error('Telegram handler failed; see local diagnostics')
     async def stopped(app: Any) -> None:
         shutdown.set()
-        if state.get('runner'):state['runner'].stop()
+        if state.get('service'):state['service'].stop()
     application.post_init=startup;application.post_stop=stopped;application.add_handler(CallbackQueryHandler(callback));application.add_handler(MessageHandler(filters.ALL,message));application.add_error_handler(error)
     # PTB/HTTPX URLs include bot tokens: do not enable verbose HTTP request logging.
     logging.getLogger('httpx').setLevel(logging.CRITICAL);logging.getLogger('telegram').setLevel(logging.CRITICAL)

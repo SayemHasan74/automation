@@ -15,4 +15,5 @@ Instructions:
 6. key_moments: the moments worth showing as a picture in a new video (a map, a spot, a menu, a result). Mark needs_screenshot true only for moments where a still image helps. importance 5 is essential.
 7. on_screen_text: important text visible in the frames (names, prices, prompts), copied exactly.
 8. risk_flags: use 'none' alone if nothing applies. Use mod_or_cheat_tool for mods or hacks, misleading_title for clickbait that the video does not support, needs_verification for claims that look doubtful.
+Include vehicle stats, performance comparisons, costs and upgrade/ownership conditions among the separate claims whenever present. Preserve exact values, units, stock/upgraded state, qualifiers and timestamps; do not treat them as incidental narration.
 Reply with JSON only.

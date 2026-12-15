@@ -1,0 +1,13 @@
+{
+  "job": "20261211-013850-1l41th",
+  "results": [
+    "PASS: real saved video, pipeline and both logs",
+    "PASS: saved Script tab",
+    "PASS: saved Scenes tab",
+    "PASS: saved Voice & audio tab",
+    "PASS: saved Texts tab",
+    "PASS: saved Versions tab",
+    "PASS: saved Files tab",
+    "PASS: original real job files unchanged; runner and scheduler never started"
+  ]
+}

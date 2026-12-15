@@ -1,11 +1,12 @@
 import type {ReactNode} from 'react';
 import type {SceneProps} from '../types';
 import {assertNever} from '../vocab';
+import {GuideScene} from './GuideScene';
 import {SceneAssets} from './SceneAssets';
 import {FlatScene} from './FlatScene';import {DepthScene} from './DepthScene';import {LayeredScene} from './LayeredScene';import {BackgroundScene} from './BackgroundScene';import {SplitFrame} from './SplitFrame';import {Overlays} from './Overlays';import {TextSlot2D as TextSlot} from './TextSlot';
 export const layoutRegistry={full_image:SceneRenderer,image_with_text_stack:SceneRenderer,text_only:SceneRenderer,split:SplitFrame};
 export const depthHintRegistry={flat:FlatScene,ui_panel:FlatScene,landscape:DepthScene,foreground_subject:LayeredScene};
-export function SceneRenderer(props:SceneProps):ReactNode{return <SceneAssets scene={props.scene} style={props.style}><SceneBody {...props}/></SceneAssets>;}
+export function SceneRenderer(props:SceneProps):ReactNode{if(props.style.guide?.enabled)return <GuideScene {...props}/>;return <SceneAssets scene={props.scene} style={props.style}><SceneBody {...props}/></SceneAssets>;}
 function SceneBody(props:SceneProps):ReactNode{
  const {scene}=props;if(!scene.image)throw new Error(`Scene ${scene.id}: missing image path`);
  const picture=(size:SceneProps['size'])=>{const sized={...props,size};let content:ReactNode;

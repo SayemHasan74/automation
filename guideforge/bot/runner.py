@@ -46,23 +46,45 @@ class JobRunner:
             finally:self.busy=False
             return True
         db=connect(ensure_data(self.config,self.root)/'guideforge.db');migrate(db)
-        try:row=db.execute("SELECT id FROM jobs WHERE status='queued' ORDER BY created_at,id LIMIT 1").fetchone()
+        try:row=db.execute("SELECT id FROM jobs WHERE status='queued' ORDER BY COALESCE((SELECT value FROM kv WHERE key='queue-front:'||jobs.id),created_at),id LIMIT 1").fetchone()
         finally:db.close()
         if row is None:return False
         job=row['id'];self.current=job;message=self.messenger.ask_buttons('Queued: '+job,[[('Cancel','cancel:'+job)]]);last=0.0
         def progress(order: int,name: str) -> None:
             nonlocal last
             self.step=name
+            from guideforge.activity import latest
+            human=latest(job,config=self.config,root=self.root)
+            status_text=human[-1]['message'] if human else f'Step {order} of 13: {name}'
             if time.monotonic()-last>=4:
-                try:self.messenger.edit_text(message,f'Step {order} of 13: {name}',[[('Cancel','cancel:'+job)]])
+                try:self.messenger.edit_text(message,status_text,[[('Cancel','cancel:'+job)]])
                 except Exception:pass
                 last=time.monotonic()
+        watcher_stop=threading.Event()
+        def watch() -> None:
+            while not watcher_stop.wait(4):
+                from guideforge.activity import latest
+                rows=latest(job,config=self.config,root=self.root)
+                if rows:
+                    try:self.messenger.edit_text(message,rows[-1]['message'],[[('Cancel','cancel:'+job)]])
+                    except Exception:pass
+        threading.Thread(target=watch,daemon=True).start()
+        db=connect(ensure_data(self.config,self.root)/'guideforge.db')
+        try:resume=db.execute('SELECT value FROM kv WHERE key=?',('resume:'+job,)).fetchone()
+        finally:db.close()
+        status=None
         try:
-            with keep_awake():status=self.execute(job,config=self.config,root=self.root,progress=progress)
+            with keep_awake():status=self.execute(job,config=self.config,root=self.root,progress=progress,**({'from_stage':resume[0]} if resume else {}))
             if status=='awaiting_review':self.review(job)
         except Exception:
             self.messenger.ask_buttons('The job stopped. Retry continues from the last finished step.',[[('Retry','retry:'+job),('Details','details:'+job)]])
-        finally:self.current=None;self.step=''
+        finally:
+            watcher_stop.set();self.current=None;self.step=''
+            db=connect(ensure_data(self.config,self.root)/'guideforge.db')
+            with db:
+                if status!='queued':db.execute('DELETE FROM kv WHERE key=?',('resume:'+job,))
+                db.execute('DELETE FROM kv WHERE key=?',('queue-front:'+job,))
+            db.close()
         return True
     def start(self) -> None:
         self.recover()

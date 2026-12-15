@@ -1232,3 +1232,1041 @@ Records final commands, test results, artifacts and owner-only setup steps. It a
 
 Checks packaging, approval safety, mocked upload protocols, discovery, scheduling and the phone workflow. It also covers recovery, token refresh, backup retention, safe process arguments and asset limits without real accounts.
 
+## Part 11 — engine improvements
+
+Every path below is a new or changed file. The supplied background is identified separately as preserved owner input.
+
+### `README.md`
+
+Explains the readme workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `config/default.json`
+
+Supplies editable defaults for the new settings and empty model choices for new tasks. Machine-specific settings still belong in ignored local config.
+
+### `docs/DECISIONS.md`
+
+Explains the decisions workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `docs/DISCOVERY.md`
+
+Explains the discovery workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `docs/REDO.md`
+
+Explains the redo workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `docs/TELEGRAM.md`
+
+Explains the telegram workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `guideforge/assets.py`
+
+Adds profile background fields and automatic optional music analysis to existing asset services. Failed analysis warns while keeping a successfully installed track.
+
+### `guideforge/audio_mix.py`
+
+Reads per-job track and gain choices when creating the final mix. It saves audio settings for before/after comparisons.
+
+### `guideforge/bot/app.py`
+
+Collects photo albums before sending them to the shared upload service. Its offline selftest now prints style, attachment, frame and redo-change events.
+
+### `guideforge/bot/formatting.py`
+
+Explains the new draft, frame, source and music commands in help. Approval and export instructions remain visible.
+
+### `guideforge/bot/handlers.py`
+
+Connects draft choices, attachments, style buttons and checked redo reports to existing commands. Completed jobs still wait for explicit owner approval.
+
+### `guideforge/bot/scheduler.py`
+
+Carries each discovery source’s style into the job and explains it in the daily message. It also syncs known own-channel titles with the existing daily backup.
+
+### `guideforge/cli.py`
+
+Adds the new flags and commands, prints routing before redo and expands doctor checks. It keeps human console output on Rich and preserves portable entry-point behavior.
+
+### `guideforge/config.py`
+
+Validates the new media limits, style choices, audio selection settings and feedback bounds. New model tasks accept the same free-text model names as existing tasks.
+
+### `guideforge/core/hashing.py`
+
+Loads profile topics and binary reference pictures without treating image bytes as text. It fingerprints primary outputs without including upstream row versions, paths or audit timing.
+
+### `guideforge/core/jobs.py`
+
+Creates a job with a saved style choice, reason, overrides and optional pictures. It records an available title for topic checks while keeping exact source-duplicate and approval rules.
+
+### `guideforge/core/pipeline.py`
+
+Runs every stage through the existing single execution path and honors explicit invalidation markers. Normal caches now use upstream useful contents, and job-specific choices enter only relevant inputs.
+
+### `guideforge/core/stage.py`
+
+Keeps the stage result contract and records the producing contract version for inspection. That audit field does not enter upstream content hashes.
+
+### `guideforge/discovery.py`
+
+Accepts old source strings and new source/style objects and exposes a dropped-candidate report. Topic checks run after the existing ranking and source-duplicate checks.
+
+### `guideforge/errors.py`
+
+Adds clear technical-reference and safety-rejection error types. Callers can retry supported format failures without treating a safety block as a technical failure.
+
+### `guideforge/image_cli.py`
+
+Uses the active profile’s references for image smoke tests through the same provider. Setup remains optional and does not download the large image model.
+
+### `guideforge/job_display.py`
+
+Shows a job’s saved profile, selection reason and per-video choices. It keeps existing stage inspection and output links.
+
+### `guideforge/job_runtime.py`
+
+Loads effective job overrides while opening a finished job for services. Editing commands and the future dashboard see the same inputs as the pipeline.
+
+### `guideforge/prompts.py`
+
+Injects topic fields and a clearly marked owner-feedback block into editable templates. Default topic text stays the existing GTA guide wording.
+
+### `guideforge/providers/discovery/ytdlp_discovery.py`
+
+Reads each profile or search object using existing flat extraction. Each candidate retains its source style for the daily run.
+
+### `guideforge/providers/image/codex_imagegen.py`
+
+Attaches scene and sorted style references, logs redacted failures and charges one logical fallback attempt. It recognizes explicit safety blocks and reports them without another request.
+
+### `guideforge/providers/image/fake.py`
+
+Uses the supplied seed when making repeatable fixture pictures. This lets offline reroll tests detect whether the requested image really changed.
+
+### `guideforge/providers/tts/fake.py`
+
+Uses the supplied speaking rate when writing fixture audio and timings. Slower and faster feedback can therefore be verified offline.
+
+### `guideforge/redo.py`
+
+Routes owner edits through one invalidation service, clears affected pins and approval, and runs the pipeline. It compares useful outputs afterward so a completed process does not falsely promise a changed video.
+
+### `guideforge/render_manifest.py`
+
+Maps owner-image and reference modes into the existing rendered image scene type. No new map or layout renderer is added in this part.
+
+### `guideforge/scene_checks.py`
+
+Warns when an image prompt is too vague or lacks time, lighting and camera clues. Existing strict scene-plan validation remains in force.
+
+### `guideforge/schemas/feedback.json`
+
+Accepts visuals and audio as feedback targets alongside existing targets. The router still cross-checks the model’s answer before acting.
+
+### `guideforge/stages/s05_script.py`
+
+Updates the script stage to consume Part 11 choices and report meaningful output. It remains registered in the same pipeline and is reused by CLI, Telegram and later dashboard work.
+
+### `guideforge/stages/s06_scene_plan.py`
+
+Updates the scene plan stage to consume Part 11 choices and report meaningful output. It remains registered in the same pipeline and is reused by CLI, Telegram and later dashboard work.
+
+### `guideforge/stages/s08_visuals.py`
+
+Updates the visuals stage to consume Part 11 choices and report meaningful output. It remains registered in the same pipeline and is reused by CLI, Telegram and later dashboard work.
+
+### `guideforge/stages/s09_render.py`
+
+Updates the render stage to consume Part 11 choices and report meaningful output. It remains registered in the same pipeline and is reused by CLI, Telegram and later dashboard work.
+
+### `guideforge/stages/s11_packaging.py`
+
+Updates the packaging stage to consume Part 11 choices and report meaningful output. It remains registered in the same pipeline and is reused by CLI, Telegram and later dashboard work.
+
+### `guideforge/stages/s13_publish.py`
+
+Updates the publish stage to consume Part 11 choices and report meaningful output. It remains registered in the same pipeline and is reused by CLI, Telegram and later dashboard work.
+
+### `guideforge/stylefrom.py`
+
+Adds screenshots, folders and video frames to style extraction while retaining the old command. It saves code-measured colours, small references and an overwrite-safe report.
+
+### `guideforge/styles.py`
+
+Extends the existing copy and inheritance helpers to topic files and reference pictures. Profiles remain ordinary editable folders for later dashboard editing.
+
+### `guideforge/visual_utils.py`
+
+Adds avoid looks and style-reference contents to image prompt and cache helpers. It retains deterministic image sizing, hashes and contact sheets.
+
+### `prompts/discovery_pick.md`
+
+Holds editable instructions for discovery pick. Part 11 supplies topic, feedback or reference data to this template, and later tools reuse it without hard-coded wording.
+
+### `prompts/image_gen.md`
+
+Holds editable instructions for image gen. Part 11 supplies topic, feedback or reference data to this template, and later tools reuse it without hard-coded wording.
+
+### `prompts/packaging.md`
+
+Holds editable instructions for packaging. Part 11 supplies topic, feedback or reference data to this template, and later tools reuse it without hard-coded wording.
+
+### `prompts/scene_plan.md`
+
+Holds editable instructions for scene plan. Part 11 supplies topic, feedback or reference data to this template, and later tools reuse it without hard-coded wording.
+
+### `prompts/script.md`
+
+Holds editable instructions for script. Part 11 supplies topic, feedback or reference data to this template, and later tools reuse it without hard-coded wording.
+
+### `prompts/style_extract.md`
+
+Holds editable instructions for style extract. Part 11 supplies topic, feedback or reference data to this template, and later tools reuse it without hard-coded wording.
+
+### `style/profiles/calm/visual.json`
+
+Stores the editable look, reference avoidance and reusable background rules. The owner’s current background selection is retained where it was already present.
+
+### `style/profiles/tryout/visual.json`
+
+Stores the editable look, reference avoidance and reusable background rules. The owner’s current background selection is retained where it was already present.
+
+### `style/visual.json`
+
+Stores the editable look, reference avoidance and reusable background rules. The owner’s current background selection is retained where it was already present.
+
+### `tests/conftest.py`
+
+Checks the changed engine behavior using fakes and local fixtures. Existing expectations were changed only for the new migration, required defaults and content-based caching contract; media-tool tests remain explicitly marked.
+
+### `tests/test_cli.py`
+
+Checks the changed engine behavior using fakes and local fixtures. Existing expectations were changed only for the new migration, required defaults and content-based caching contract; media-tool tests remain explicitly marked.
+
+### `tests/test_foundation.py`
+
+Checks the changed engine behavior using fakes and local fixtures. Existing expectations were changed only for the new migration, required defaults and content-based caching contract; media-tool tests remain explicitly marked.
+
+### `tests/test_part10.py`
+
+Checks the changed engine behavior using fakes and local fixtures. Existing expectations were changed only for the new migration, required defaults and content-based caching contract; media-tool tests remain explicitly marked.
+
+### `tests/test_part5.py`
+
+Checks the changed engine behavior using fakes and local fixtures. Existing expectations were changed only for the new migration, required defaults and content-based caching contract; media-tool tests remain explicitly marked.
+
+### `tests/test_part6.py`
+
+Checks the changed engine behavior using fakes and local fixtures. Existing expectations were changed only for the new migration, required defaults and content-based caching contract; media-tool tests remain explicitly marked.
+
+### `tests/test_part9.py`
+
+Checks the changed engine behavior using fakes and local fixtures. Existing expectations were changed only for the new migration, required defaults and content-based caching contract; media-tool tests remain explicitly marked.
+
+### `assets/backgrounds/sunset_palms.png`
+
+This is the owner’s already supplied background, preserved from before Part 11. It is not a newly generated replacement.
+
+### `docs/MEDIA.md`
+
+Explains the media workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `docs/MUSIC.md`
+
+Explains the music workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `docs/OWNER_VIDEO_REQUIREMENTS.md`
+
+Preserves the owner’s requested background, exact reference detail, map views and caption corrections. It explicitly keeps that follow-up separate from the architect’s Part 11 work.
+
+### `docs/PART11_ACCEPTANCE.md`
+
+Explains the part11 acceptance workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `docs/PART11_FILES.md`
+
+Explains the part11 files workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `docs/PART11_TELEGRAM_TRANSCRIPT.md`
+
+Explains the part11 telegram transcript workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `docs/STYLES.md`
+
+Explains the styles workflow in plain language. It records usage, results or decisions for the owner and later dashboard work.
+
+### `guideforge/api.py`
+
+Provides typed JSON-friendly wrappers for job creation, inspection, edits, approval, profiles, assets and scheduling. A future dashboard can call these functions without a new execution path.
+
+### `guideforge/api_surface.md`
+
+Lists importable engine functions and their inputs for the future dashboard. It describes an API surface only and does not start a web server.
+
+### `guideforge/bot/part11.py`
+
+Adapts Telegram commands and uploads to the shared profile, media and draft functions. It formats owner-facing draft counts and choices without starting a dashboard.
+
+### `guideforge/changes.py`
+
+Compares old and new script, plan, voice, picture, audio, render and package values. It writes the same structured and readable report that CLI, Telegram and the future dashboard can show.
+
+### `guideforge/db/migrations/003_part11.sql`
+
+Adds covered topics, per-job media and recently used music tables. The existing tracked migration runner can apply it safely more than once.
+
+### `guideforge/draft_inputs.py`
+
+Stores draft attachments and per-video choices independently of Telegram delivery. It copies pictures into jobs and applies the same ownership and count limits.
+
+### `guideforge/feedback_effect.py`
+
+Checks normalized script wording against the previous version using edit distance. A real model gets one repair chance before the report marks an ignored request as no change.
+
+### `guideforge/image_references.py`
+
+Retries only distinct technical reference failures in the specified reference-removal order. Explicit safety rejections stop instead of being evaded.
+
+### `guideforge/job_overrides.py`
+
+Validates and saves one job’s voice, background, music, fonts, model and profile choices. The pipeline reads these choices without changing global defaults.
+
+### `guideforge/music.py`
+
+Measures tracks with FFmpeg and numpy and keeps mood suggestions separate from owner tags. It chooses repeatable tracks while avoiding recent jobs and honoring overrides.
+
+### `guideforge/owner_media.py`
+
+Stores pictures, ownership, modes and explicit or automatic scene assignments. It enforces the ownership guard and fits owner images without image-generation calls.
+
+### `guideforge/palette.py`
+
+Measures deterministic colours with median-cut, luma filtering and nearby-colour merging. It chooses profile colours and creates a small swatch without asking a model for colours.
+
+### `guideforge/part11_cli.py`
+
+Dispatches new CLI commands to plain engine functions. It prints JSON-friendly results without hiding pipeline logic in argparse.
+
+### `guideforge/redo_router.py`
+
+Matches feedback words to all relevant stages and explains a vague guess. It turns voice and audio requests into bounded code-only settings.
+
+### `guideforge/style_profiles.py`
+
+Lists profile topics and resolves a job’s choice once using the agreed precedence. It passes a short source summary to automatic selection and falls back safely when the reply is invalid.
+
+### `guideforge/topics.py`
+
+Records covered titles, syncs own-channel titles and checks topic overlap. Its model duplicate pass has failure fallback, validated IDs and a seventy-percent limit.
+
+### `guideforge/video_frames.py`
+
+Scores video samples for sharpness and usable light, spreads choices across time and removes near-duplicates. It saves full-resolution selected frames, scores, timestamps and contact sheets.
+
+### `prompts/style_pick.md`
+
+Holds editable instructions for style pick. Part 11 supplies topic, feedback or reference data to this template, and later tools reuse it without hard-coded wording.
+
+### `prompts/topic_dedupe.md`
+
+Holds editable instructions for topic dedupe. Part 11 supplies topic, feedback or reference data to this template, and later tools reuse it without hard-coded wording.
+
+### `style/profiles/calm/topic.json`
+
+Defines the profile’s video kind, structure, scene needs and post wording. It is editable and inherited when missing from an older profile.
+
+### `style/profiles/car-guide/examples/README.md`
+
+Explains a copied profile or the measured acceptance style. It gives the owner a readable starting point for later editing.
+
+### `style/profiles/car-guide/feedback_rules.md`
+
+Stores explicitly remembered writing or appearance rules. It starts from the existing copied profile and remains owner-editable.
+
+### `style/profiles/car-guide/pronunciation.json`
+
+Stores the profile’s pronunciation substitutions. The voice stage uses them while making speech and aligning captions.
+
+### `style/profiles/car-guide/style_guide.md`
+
+Sets the profile’s writing voice, pacing, hooks and structure. The script and planning prompts read it at job time.
+
+### `style/profiles/car-guide/topic.json`
+
+Defines the profile’s video kind, structure, scene needs and post wording. It is editable and inherited when missing from an older profile.
+
+### `style/profiles/car-guide/visual.json`
+
+Stores the editable look, reference avoidance and reusable background rules. The owner’s current background selection is retained where it was already present.
+
+### `style/profiles/car-guide/voice.json`
+
+Stores the profile’s speech defaults. Per-job choices can override them without editing the profile.
+
+### `style/profiles/tryout-images/STYLEFROM_REPORT.md`
+
+Explains a copied profile or the measured acceptance style. It gives the owner a readable starting point for later editing.
+
+### `style/profiles/tryout-images/feedback_rules.md`
+
+Stores explicitly remembered writing or appearance rules. It starts from the existing copied profile and remains owner-editable.
+
+### `style/profiles/tryout-images/palette.png`
+
+Provides a small reference or palette preview created from generated acceptance screenshots. It demonstrates the editable style-reference workflow without copying a real character or logo.
+
+### `style/profiles/tryout-images/pronunciation.json`
+
+Stores the profile’s pronunciation substitutions. The voice stage uses them while making speech and aligning captions.
+
+### `style/profiles/tryout-images/refs/01.jpg`
+
+Provides a small reference or palette preview created from generated acceptance screenshots. It demonstrates the editable style-reference workflow without copying a real character or logo.
+
+### `style/profiles/tryout-images/refs/02.jpg`
+
+Provides a small reference or palette preview created from generated acceptance screenshots. It demonstrates the editable style-reference workflow without copying a real character or logo.
+
+### `style/profiles/tryout-images/style_guide.md`
+
+Sets the profile’s writing voice, pacing, hooks and structure. The script and planning prompts read it at job time.
+
+### `style/profiles/tryout-images/style_report.md`
+
+Explains a copied profile or the measured acceptance style. It gives the owner a readable starting point for later editing.
+
+### `style/profiles/tryout-images/topic.json`
+
+Defines the profile’s video kind, structure, scene needs and post wording. It is editable and inherited when missing from an older profile.
+
+### `style/profiles/tryout-images/visual.json`
+
+Stores the editable look, reference avoidance and reusable background rules. The owner’s current background selection is retained where it was already present.
+
+### `style/profiles/tryout-images/voice.json`
+
+Stores the profile’s speech defaults. Per-job choices can override them without editing the profile.
+
+### `style/profiles/tryout/topic.json`
+
+Defines the profile’s video kind, structure, scene needs and post wording. It is editable and inherited when missing from an older profile.
+
+### `style/profiles/update-news/examples/README.md`
+
+Explains a copied profile or the measured acceptance style. It gives the owner a readable starting point for later editing.
+
+### `style/profiles/update-news/feedback_rules.md`
+
+Stores explicitly remembered writing or appearance rules. It starts from the existing copied profile and remains owner-editable.
+
+### `style/profiles/update-news/pronunciation.json`
+
+Stores the profile’s pronunciation substitutions. The voice stage uses them while making speech and aligning captions.
+
+### `style/profiles/update-news/style_guide.md`
+
+Sets the profile’s writing voice, pacing, hooks and structure. The script and planning prompts read it at job time.
+
+### `style/profiles/update-news/topic.json`
+
+Defines the profile’s video kind, structure, scene needs and post wording. It is editable and inherited when missing from an older profile.
+
+### `style/profiles/update-news/visual.json`
+
+Stores the editable look, reference avoidance and reusable background rules. The owner’s current background selection is retained where it was already present.
+
+### `style/profiles/update-news/voice.json`
+
+Stores the profile’s speech defaults. Per-job choices can override them without editing the profile.
+
+### `style/topic.json`
+
+Defines the profile’s video kind, structure, scene needs and post wording. It is editable and inherited when missing from an older profile.
+
+### `tests/test_part11.py`
+
+Checks the changed engine behavior using fakes and local fixtures. Existing expectations were changed only for the new migration, required defaults and content-based caching contract; media-tool tests remain explicitly marked.
+
+### `tests/test_part11_redo.py`
+
+Checks the changed engine behavior using fakes and local fixtures. Existing expectations were changed only for the new migration, required defaults and content-based caching contract; media-tool tests remain explicitly marked.
+
+## Part 12 — live activity and local server
+
+These files were created or changed after Part 11. Existing owner assets and deferred video requirements were preserved.
+
+### `.env.example`
+
+Documents the empty dashboard-token setting for non-loopback access. It contains no secret value.
+
+### `README.md`
+
+Explains the readme workflow or recorded implementation result in plain language. It gives the owner and the later dashboard work a stable reference.
+
+### `config/activity_messages.json`
+
+Contains the owner-editable human message templates and per-stage start sentences. Changing wording here does not require editing Python.
+
+### `config/default.json`
+
+Adds the agreed server and activity defaults plus separate job-log retention. Machine-specific overrides still belong in ignored local config.
+
+### `config/prompt_variables.json`
+
+Records the required variables of each editable prompt. Saving a prompt checks this contract even after an app restart.
+
+### `docs/ACTIVITY.md`
+
+Explains the activity workflow or recorded implementation result in plain language. It gives the owner and the later dashboard work a stable reference.
+
+### `docs/API.md`
+
+Explains the api workflow or recorded implementation result in plain language. It gives the owner and the later dashboard work a stable reference.
+
+### `docs/DASHBOARD.md`
+
+Explains the dashboard workflow or recorded implementation result in plain language. It gives the owner and the later dashboard work a stable reference.
+
+### `docs/DECISIONS.md`
+
+Explains the decisions workflow or recorded implementation result in plain language. It gives the owner and the later dashboard work a stable reference.
+
+### `docs/EXPLAINED.md`
+
+Explains the explained workflow or recorded implementation result in plain language. It gives the owner and the later dashboard work a stable reference.
+
+### `docs/PART12_ACCEPTANCE.md`
+
+Explains the part12 acceptance workflow or recorded implementation result in plain language. It gives the owner and the later dashboard work a stable reference.
+
+### `docs/PART12_FILES.md`
+
+Explains the part12 files workflow or recorded implementation result in plain language. It gives the owner and the later dashboard work a stable reference.
+
+### `docs/TELEGRAM.md`
+
+Explains the telegram workflow or recorded implementation result in plain language. It gives the owner and the later dashboard work a stable reference.
+
+### `guideforge/activity.py`
+
+Saves safe human events to SQLite and a job history file, with editable wording and keyed progress throttling. Scoped routing and heartbeats let every entry point report work without a global current-job variable.
+
+### `guideforge/activity_cli.py`
+
+Adapts serve and log-replay commands to the shared service. Following a log polls the durable source and stops cleanly on keyboard interruption.
+
+### `guideforge/api_surface.md`
+
+Explains the api surface workflow or recorded implementation result in plain language. It gives the owner and the later dashboard work a stable reference.
+
+### `guideforge/audio_mix.py`
+
+Supports the Part 12 live-log and shared-service implementation. It keeps the existing engine boundaries for future parts.
+
+### `guideforge/bot/app.py`
+
+Starts the shared service and optional local server beside Telegram. The service owns the scheduler so the bot does not start a second scheduler loop.
+
+### `guideforge/bot/formatting.py`
+
+Adds the dashboard command to Telegram help. The existing plain text and safe message splitting remain unchanged.
+
+### `guideforge/bot/handlers.py`
+
+Delegates make, go, redo, posting and queue choices to the shared service. It adds the dashboard address and recent human events while keeping Telegram messaging in the bot package.
+
+### `guideforge/bot/runner.py`
+
+Uses the latest human message in the one live status message and supports front-of-queue and requested resume stages. It keeps one worker and the existing recovery behavior.
+
+### `guideforge/bot/scheduler.py`
+
+Emits the daily-run event through the same activity engine. Existing source selection and owner approval remain in force.
+
+### `guideforge/cleanup.py`
+
+Removes expired event rows, stage runs and job logs using job-log retention. Existing source-media cleanup remains separate.
+
+### `guideforge/cli.py`
+
+Adds serve, queue-only make and both log-history/follow commands. Doctor can now return structured rows as well as its console table.
+
+### `guideforge/config.py`
+
+Validates dashboard, activity and job-log-retention settings with the existing strict models. Their schema is exposed to future generic settings screens.
+
+### `guideforge/core/context.py`
+
+Gives stages a small progress method and records Codex task timing and selected models. It preserves existing stage inputs and provider behavior.
+
+### `guideforge/core/jobs.py`
+
+Emits creation, style-selection and approval events from the shared job functions. Jobs made from the CLI or bot therefore appear in the same durable feeds.
+
+### `guideforge/core/pipeline.py`
+
+Automatically records activity and stage-run outcomes around every executed or reused stage. It keeps the same resumable pipeline and emits warnings, review waits and failures.
+
+### `guideforge/core/quota.py`
+
+Reports usage after a successful quota increment. It leaves quota checking and local-day boundaries unchanged.
+
+### `guideforge/db/migrations/004_part12.sql`
+
+Adds indexed human events and stage-run history using the existing safe migration runner. The migration can be applied again without duplicating tables or records.
+
+### `guideforge/editing.py`
+
+Validates owner changes and writes new script, scene or packaging versions while retaining old work. It also protects editable files and prompt variables and keeps previous content in history.
+
+### `guideforge/health.py`
+
+Exposes the existing doctor checks as readable JSON and adds server dependency, token and port checks. It keeps the CLI table and HTTP health view based on the same results.
+
+### `guideforge/humanize.py`
+
+Renders short messages and readable durations from catalog data. Missing fields fall back to safe wording rather than failing the pipeline.
+
+### `guideforge/image_references.py`
+
+Supports the Part 12 live-log and shared-service implementation. It keeps the existing engine boundaries for future parts.
+
+### `guideforge/logging_setup.py`
+
+Keeps the old rotating and job logs and tees records into terminal history. Independent logger instances prevent a job reader from closing the running worker’s handlers.
+
+### `guideforge/operations.py`
+
+Emits a backup completion event from the shared backup operation. It retains safe SQLite backups and the existing update safeguards.
+
+### `guideforge/platform_utils.py`
+
+Adds the allowlisted operating-system folder opener using argument lists. Tests check the macOS, Linux and Windows branches without launching those tools.
+
+### `guideforge/progress.py`
+
+Records stage starts, outcomes, timings, warnings and cache reuse. It calculates weighted progress and historical ETA, and can backfill or close interrupted runs.
+
+### `guideforge/providers/download/ytdlp.py`
+
+Connects the existing provider boundary to the human or terminal logs. It preserves provider selection and avoids exposing credentials or prompt text in live output.
+
+### `guideforge/providers/llm/codex_cli.py`
+
+Connects the existing provider boundary to the human or terminal logs. It preserves provider selection and avoids exposing credentials or prompt text in live output.
+
+### `guideforge/providers/llm/codex_runner.py`
+
+Connects the existing provider boundary to the human or terminal logs. It preserves provider selection and avoids exposing credentials or prompt text in live output.
+
+### `guideforge/providers/transcribe/faster_whisper.py`
+
+Connects the existing provider boundary to the human or terminal logs. It preserves provider selection and avoids exposing credentials or prompt text in live output.
+
+### `guideforge/redo.py`
+
+Emits the redo start and verified changes report to human history. Its stage routing and output checks remain the Part 11 engine.
+
+### `guideforge/render.py`
+
+Streams normal Remotion output so real rendering progress is visible. Review stills no longer reset full-video progress back to zero.
+
+### `guideforge/server/__init__.py`
+
+Marks the server adapter package. Its documentation points business logic back to the shared service.
+
+### `guideforge/server/app.py`
+
+Builds the FastAPI transport, error boundary, static diagnostic page and server lifecycle. It combines the endpoint groups while keeping work in the service.
+
+### `guideforge/server/routes_assets.py`
+
+Maps the assets endpoint group to AppService calls. It handles HTTP input and output without owning pipeline business logic.
+
+### `guideforge/server/routes_events.py`
+
+Maps the events endpoint group to AppService calls. It handles HTTP input and output without owning pipeline business logic.
+
+### `guideforge/server/routes_files.py`
+
+Maps the files endpoint group to AppService calls. It handles HTTP input and output without owning pipeline business logic.
+
+### `guideforge/server/routes_jobs.py`
+
+Maps the jobs endpoint group to AppService calls. It handles HTTP input and output without owning pipeline business logic.
+
+### `guideforge/server/routes_media.py`
+
+Maps the media endpoint group to AppService calls. It handles HTTP input and output without owning pipeline business logic.
+
+### `guideforge/server/routes_schedule.py`
+
+Maps the schedule endpoint group to AppService calls. It handles HTTP input and output without owning pipeline business logic.
+
+### `guideforge/server/routes_settings.py`
+
+Maps the settings endpoint group to AppService calls. It handles HTTP input and output without owning pipeline business logic.
+
+### `guideforge/server/routes_state.py`
+
+Maps the state endpoint group to AppService calls. It handles HTTP input and output without owning pipeline business logic.
+
+### `guideforge/server/routes_styles.py`
+
+Maps the styles endpoint group to AppService calls. It handles HTTP input and output without owning pipeline business logic.
+
+### `guideforge/server/security.py`
+
+Checks tokens, allowed hosts, loopback access and real file paths. It rejects private files and traversal or linked escapes before delivery.
+
+### `guideforge/server/sse.py`
+
+Replays durable human/file history before polling for live rows and heartbeat comments. It resumes from row IDs or byte offsets after reconnects.
+
+### `guideforge/server/uploads.py`
+
+Streams accepted uploads under opaque IDs and enforces purpose and size limits. JSON and multipart transports then refer to those same stored files.
+
+### `guideforge/service.py`
+
+Owns the single app runner, scheduler and draft and exposes the shared engine operations. CLI helpers, Telegram and the HTTP server can use the same business rules, including approval and owner-edit protection.
+
+### `guideforge/stages/s07_voice.py`
+
+Adds activity or owner-edit handling to the voice stage. It remains in the same ordered, resumable pipeline.
+
+### `guideforge/stages/s08_visuals.py`
+
+Adds activity or owner-edit handling to the visuals stage. It remains in the same ordered, resumable pipeline.
+
+### `guideforge/stages/s10_qc.py`
+
+Adds activity or owner-edit handling to the qc stage. It remains in the same ordered, resumable pipeline.
+
+### `guideforge/stages/s11_packaging.py`
+
+Adds activity or owner-edit handling to the packaging stage. It remains in the same ordered, resumable pipeline.
+
+### `guideforge/stages/s13_publish.py`
+
+Adds activity or owner-edit handling to the publish stage. It remains in the same ordered, resumable pipeline.
+
+### `guideforge/style_validation.py`
+
+Checks editable profile JSON against its field types and limits. It rejects invalid colours, voice formats, topic fields and visual settings before saving them.
+
+### `guideforge/subprocess_utils.py`
+
+Streams stdout and stderr concurrently while retaining captured UTF-8 results and timeouts. It handles progress lines and removes echoed Codex prompt input before terminal persistence.
+
+### `guideforge/terminal.py`
+
+Writes redacted, tagged raw lines while preserving ANSI and stable byte positions. It provides file replay, a bounded live tail and size-limit behavior for later clients.
+
+### `requirements-dev.txt`
+
+Adds a pinned HTTPX test client compatible with the existing Telegram package. The compatibility decision is documented rather than silently changing the bot dependency.
+
+### `requirements.txt`
+
+Pins the new server dependencies at the checked stable versions supporting Python 3.11. Existing content-generation dependencies are retained.
+
+### `tests/fakes/node_stub.py`
+
+Checks the new logging, service or server behavior using offline fakes and isolated files. Existing expectations change only where the new migration count or explicitly added behavior requires it.
+
+### `tests/test_foundation.py`
+
+Checks the new logging, service or server behavior using offline fakes and isolated files. Existing expectations change only where the new migration count or explicitly added behavior requires it.
+
+### `tests/test_part10.py`
+
+Checks the new logging, service or server behavior using offline fakes and isolated files. Existing expectations change only where the new migration count or explicitly added behavior requires it.
+
+### `tests/test_part12.py`
+
+Checks the new logging, service or server behavior using offline fakes and isolated files. Existing expectations change only where the new migration count or explicitly added behavior requires it.
+
+### `web_builtin/live.html`
+
+Provides the small, phone-readable two-log diagnostic page with progress and stage status. It uses only the local API and fetch-based SSE, without adding Part 13 screens.
+
+
+## Part 13A: server groundwork (completed before the screens)
+
+### `guideforge/dashboard_service.py`
+
+Adapts existing engine functions for dashboard counts, voices, platform choices, duplicate warnings, override files, remembered rules and live preview images. It does not bypass approval or automatically resume a job when its settings change. The Part 13A screens will call these operations through HTTP.
+
+### `guideforge/server/routes_dashboard.py`
+
+Exposes the new dashboard operations as small HTTP handlers. It also serves locally generated voice preview files through the same safe-path boundary. The future dashboard uses these routes for real controls.
+
+### `guideforge/server/sessions.py`
+
+Stores expiring browser session digests and limits login attempts. The browser receives an opaque HttpOnly cookie rather than the owner’s secret. This lets future EventSource connections authenticate normally.
+
+### `tests/test_part13a_server.py`
+
+Checks the new routes with fake providers and temporary storage. It exercises cookie and Bearer authentication, rate limiting, limits and modes, duplicate links, override files, rules, previews and safe folder opening. These are server tests, not a substitute for the required future browser walkthrough.
+
+### `docs/ui_demo/guideforge-demo.html`
+
+Preserves the complete design supplied by the owner. It is a visual reference containing demonstration behaviour and is not an implemented application. The structured dashboard must reproduce its appearance while replacing its sample actions.
+
+### `docs/PART13A_ACCEPTANCE.md`
+
+Records the current implementation boundary and actual verification results. It explicitly distinguishes completed server groundwork from the dashboard and browser checks still outstanding. Update it as those screens are implemented.
+
+
+## Part 13A: the complete dashboard
+
+### `web/index.html`
+
+Hosts the dashboard’s page, navigation and overlay areas. It loads only local styles and modules, and later screens reuse the same shell.
+
+### `web/css/tokens.css`
+
+Keeps the colours, typefaces and shared design variables from the approved demo. Later screens use these same variables for a consistent appearance.
+
+### `web/css/app.css`
+
+Styles the dashboard, cards, timeline, logs and responsive phone layout. It also supplies keyboard focus, reduced motion and safe spacing around the fixed bars.
+
+### `web/js/main.js`
+
+Starts the router, shared live feed and five-second status refresh. It connects the header menu, queue control, usage chips and login handling to the server.
+
+### `web/js/api.js`
+
+Handles JSON requests, upload progress and plain server errors. It keeps cookies on same-origin requests and notifies the job screen after changes.
+
+### `web/js/store.js`
+
+Holds shared state and subscriptions in one place. Screens update their own existing nodes when the relevant state changes.
+
+### `web/js/router.js`
+
+Parses hash routes and supports browser back and forward navigation. It also manages guarded navigation and safely stored tab/filter preferences.
+
+### `web/js/sse.js`
+
+Reconnects live streams using durable cursors and replay deduplication. It backs off failed connections and falls back to polling history.
+
+### `web/js/dom.js`
+
+Builds real DOM elements and inserts strings as text. It also supplies labelled fields, keyed updates, readable stage results and retry panels.
+
+### `web/js/format.js`
+
+Formats durations, file sizes, relative times and posting limits. It also normalizes changes reports for a shared before-and-after renderer.
+
+### `web/js/ansi.js`
+
+Parses supported terminal colours and emphasis into safe text spans. Other escape sequences cannot become browser markup.
+
+### `web/js/views/index.js`
+
+Maps routes to screen modules. Part 13B can add a screen with one module and one route entry.
+
+### `web/js/views/home.js`
+
+Shows real counts, the quick creation form, running-job lanes and video cards. It updates those items from the live feed without replacing the entire screen.
+
+### `web/js/views/new.js`
+
+Hosts the complete video creation form. The form reads the shared server draft and keeps inputs when an action fails.
+
+### `web/js/views/jobs.js`
+
+Provides server-side search, status counts and paginated job rows. Keyboard users can open rows and review waiting videos.
+
+### `web/js/views/job.js`
+
+Coordinates the full job header, preview, pipeline, logs, detail tabs and feedback dock. It refreshes saved versions safely and protects unsaved edits.
+
+### `web/js/views/login.js`
+
+Shows the remote dashboard token field and submits login to the server. It clears that field after a successful login and never saves the token in browser storage.
+
+### `web/js/views/stub.js`
+
+Clearly labels the six next-step destinations as coming later. It contains no pretend settings or action buttons.
+
+### `web/js/views/job/shared.js`
+
+Supplies job-tab loading, error handling and confirmed reruns. Editors can retain unsaved work while clean tabs refresh.
+
+### `web/js/views/job/video.js`
+
+Displays the saved playable video, cover, contact sheet and quality results. Downloads use the current render version and the server’s file endpoints.
+
+### `web/js/views/job/script.js`
+
+Lets the owner edit script beats with word and spoken-length counts. Saving validates on the server and offers an explicit rerun of dependent stages.
+
+### `web/js/views/job/scenes.js`
+
+Shows saved scene pictures, plans, prompts and media assignments. Previewing, regenerating, using owner images and cutting frames call real engine operations.
+
+### `web/js/views/job/audio.js`
+
+Plays narration and draws its decoded waveform. Voice and mix changes write validated overrides and rerun only after confirmation.
+
+### `web/js/views/job/texts.js`
+
+Edits each platform’s posting fields with live limits and copy controls. It saves owner edits and asks before a rewrite can replace them.
+
+### `web/js/views/job/versions.js`
+
+Lists immutable saved stage versions and their current or pinned state. The owner can compare two outputs or explicitly choose a saved version.
+
+### `web/js/views/job/files.js`
+
+Lists actual job files with size and type. Its controls open folders, copy paths, download files and show supported previews.
+
+### `web/js/components/toast.js`
+
+Shows temporary plain-language action and error messages in the live announcement area. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/modal.js`
+
+Creates native focus-trapped dialogs and confirmed actions, restoring focus on close. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/badge.js`
+
+Displays job status with a coloured marker and a readable label. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/tabs.js`
+
+Builds accessible job tabs with arrow-key, Home and End navigation. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/switch.js`
+
+Provides labelled boolean controls with real change callbacks. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/dropdown.js`
+
+Creates native select controls from server-provided or fixed allowed choices. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/filepicker.js`
+
+Uploads selected files through the server and shows actual transfer progress. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/progress.js`
+
+Updates the visual progress fill and its accessible numeric value. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/timeline.js`
+
+Displays all thirteen real stages, their timings, versions, warnings and overall progress. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/phone.js`
+
+Keeps a real video player or latest scene image inside the phone preview. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/logpanel.js`
+
+Loads both durable log histories, follows live changes and offers filtering, copying and older chunks. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/card.js`
+
+Updates a keyed video card with real status, thumbnail and applicable actions. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/approve.js`
+
+Collects explicit platform targets and YES confirmation, then follows publishing or export results. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/files.js`
+
+Opens safe folders and displays images, video, audio or bounded text previews. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/changes.js`
+
+Renders normalized before-and-after reports and lets the owner save suggested rules. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/jobform.js`
+
+Owns source inputs, overrides, uploads and the shared autosaved draft. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `web/js/components/qc.js`
+
+Turns quality-check records into a readable checklist and warning count. It is reused by the core dashboard screens instead of duplicating controls.
+
+### `tests/ui/unit.test.mjs`
+
+Checks the pure UI helpers with Node’s built-in test runner. It covers ANSI, formatting, state, routing, log replacement, limits, changes and executable-looking text.
+
+### `tests/test_part13a_browser.py`
+
+Runs the owner workflow against a local fake-provider server at desktop and phone sizes. It verifies real rendered video and exports and saves screenshots without contacting publishing accounts.
+
+### `tests/ui/readonly_review.py`
+
+Checks a saved real job through a disposable read-only snapshot. It opens all job tabs and proves that the original job files were not changed.
+
+### `docs/UI.md`
+
+Explains dashboard usage, module structure, safe DOM rendering and live updates. It also gives the optional browser-test commands and extension instructions.
+
+
+### `tests/ui/static_scan.py`
+
+Checks the browser source and Python runtime for unsafe HTML, remote UI dependencies, shell execution and machine-specific paths. It compares configured secrets against UI source and checked logs without printing those secrets.
+
+### `docs/PART13A_FILES.md`
+
+Lists the files created and changed for this part. It distinguishes the dashboard work from the earlier uncommitted Parts 11 and 12 changes.
+
+### `docs/ui_screens/home-desktop.png`
+
+Captures the actual home desktop screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/home-phone.png`
+
+Captures the actual home phone screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/job-finished-desktop.png`
+
+Captures the actual job finished desktop screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/job-finished-phone.png`
+
+Captures the actual job finished phone screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/job-running-desktop.png`
+
+Captures the actual job running desktop screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/job-running-phone.png`
+
+Captures the actual job running phone screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/jobs-desktop.png`
+
+Captures the actual jobs desktop screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/jobs-phone.png`
+
+Captures the actual jobs phone screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/new-desktop.png`
+
+Captures the actual new desktop screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/new-phone.png`
+
+Captures the actual new phone screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/real-job-desktop.png`
+
+Captures the actual real job desktop screen during browser acceptance. It records the approved dark-and-lime layout using real API output rather than a visual mock.
+
+### `docs/ui_screens/real-review.json`
+
+Records the saved real job selected for read-only inspection and the checks that passed. The review used an isolated copy and verified that original job files stayed unchanged.
+
+### `web/package.json`
+
+Declares that the UI’s JavaScript files are ES modules when Node runs their unit tests. It contains no dependencies, scripts or build step, so the dashboard still runs directly from local files.

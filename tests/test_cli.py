@@ -22,7 +22,7 @@ def test_cli_flow(workspace: Any,monkeypatch: Any,capsys: Any) -> Any:
     assert 'awaiting_review' in output
     job=next((root/'data/jobs').iterdir()).name
     snapshot=json.loads((root/'data/jobs'/job/'job.json').read_text(encoding='utf-8'))
-    assert snapshot['config']['llm']['provider']=='codex_cli'
+    assert snapshot['config']['llm']['provider']=='fake'  # dry-run style picking and later resumes remain offline
     assert cli.main(['jobs','approve',job])==0
     assert cli.main(['jobs','resume',job,'--dry-run'])==0
     assert len(list((root/'data/exports'/job).iterdir()))==4

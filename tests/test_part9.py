@@ -293,6 +293,7 @@ def test_feedback_failure_history(workspace: Any,monkeypatch: Any) -> None:
     root,cfg,job=complete(workspace)
     def fail(*args: Any,**kwargs: Any) -> None:raise ValidationFailure(['Bad feedback twice'])
     monkeypatch.setattr(module,'classify_feedback',fail)
-    with pytest.raises(ValidationFailure):module.apply_feedback(job,'unusable feedback',root=root,config=cfg)
+    result=module.apply_feedback(job,'unusable feedback',root=root,config=cfg)
+    assert result['routing']['guessed'] and any('Classifier unavailable' in n for n in result['notes'])
     with open_job(job,root=root,config=cfg) as ctx:
-        history=json.loads((ctx.job_dir/'redo/history.jsonl').read_text(encoding='utf-8').splitlines()[-1]);assert history['text']=='unusable feedback' and 'Bad feedback twice' in history['error']
+        history=json.loads((ctx.job_dir/'redo/history.jsonl').read_text(encoding='utf-8').splitlines()[-1]);assert history['text']=='unusable feedback' and history['actions'][0]['target']=='script'

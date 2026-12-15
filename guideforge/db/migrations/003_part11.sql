@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS known_topics(id INTEGER PRIMARY KEY, title TEXT NOT NULL, source TEXT NOT NULL, url TEXT, added_at TEXT NOT NULL, UNIQUE(title,source));
+CREATE TABLE IF NOT EXISTS job_media(job_id TEXT NOT NULL REFERENCES jobs(id), file TEXT NOT NULL, mode TEXT NOT NULL, own INTEGER NOT NULL, scene_id TEXT, origin TEXT, added_at TEXT NOT NULL, PRIMARY KEY(job_id,file));
+CREATE TABLE IF NOT EXISTS music_used(job_id TEXT NOT NULL REFERENCES jobs(id), track TEXT NOT NULL, used_at TEXT NOT NULL);

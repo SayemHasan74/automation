@@ -32,7 +32,10 @@
       "scene_plan": "",
       "packaging": "",
       "style_extract": "",
-      "feedback": ""
+      "feedback": "",
+      "style_pick": "",
+      "media_match": "",
+      "topic_dedupe": ""
     },
     "timeout_sec": 900,
     "retries": 1,
@@ -70,7 +73,9 @@
     "sample_rate": 48000
   },
   "style": {
-    "active": "default"
+    "active": "default",
+    "auto_pick": false,
+    "default_profile": ""
   },
   "platforms": {
     "enabled": [
@@ -128,19 +133,30 @@
     "require_gta": true
   },
   "cleanup": {
-    "keep_source_days": 7
+    "keep_source_days": 7,
+    "keep_job_days": 30
   },
   "factcheck": {
     "enabled": true,
     "use_search": true,
     "allow_unverified_high_confidence": true,
     "min_usable_claims": 3,
+    "min_usable_claims_by_style": {
+      "car-guide": 1
+    },
     "max_claims": 12
   },
   "script": {
     "words_per_second": 2.6,
     "tolerance": 0.15,
+    "repair_attempts": 3,
+    "allow_longer_by_style": [
+      "car-guide"
+    ],
     "min_tips": 3,
+    "min_tips_by_style": {
+      "car-guide": 1
+    },
     "max_tips": 5,
     "max_hook_words": 12,
     "banned_openers": [
@@ -162,6 +178,9 @@
     "min_scenes": 5,
     "max_scenes": 12,
     "max_scene_sec": 8,
+    "max_scene_sec_by_style": {
+      "car-guide": 12
+    },
     "min_scene_sec": 1.5,
     "max_text_items": 3,
     "max_text_words": 4,
@@ -242,7 +261,9 @@
     "music_fade_in_ms": 500,
     "music_fade_out_ms": 1200,
     "sample_rate": 48000,
-    "aac_kbps": 192
+    "aac_kbps": 192,
+    "music_avoid_repeat_last": 3,
+    "music_analyze_on_add": true
   },
   "qc": {
     "loudness_tolerance_lu": 2,
@@ -256,6 +277,15 @@
     "auto_gain_fix": true
   },
   "feedback": {
+    "rate_step": 8,
+    "rate_min": -50,
+    "rate_max": 50,
+    "pitch_step_hz": 2,
+    "pitch_min_hz": -20,
+    "pitch_max_hz": 20,
+    "volume_step_db": 3,
+    "music_min_db": -60,
+    "music_max_db": 0,
     "max_actions": 6,
     "max_rules": 40,
     "rule_max_chars": 200
@@ -314,5 +344,49 @@
       "notify_subscribers": false
     },
     "meta_api_version": "v27.0"
+  },
+  "media": {
+    "max_images_per_job": 40,
+    "max_image_mb": 10,
+    "frame_candidates_per_second": 2,
+    "frame_default_count": 8,
+    "as_is_requires_own_flag": true,
+    "blur_fill_crop_limit": 0.35
+  },
+  "dashboard": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 8765,
+    "max_upload_mb": 1024,
+    "sse_poll_ms": 300,
+    "sse_heartbeat_sec": 15,
+    "terminal_ring_lines": 2000,
+    "terminal_max_mb": 50,
+    "open_browser_on_start": false
+  },
+  "activity": {
+    "messages_file": "config/activity_messages.json",
+    "heartbeat_after_sec": 15,
+    "progress_min_interval_ms": 500,
+    "stage_weights": {
+      "ingest": 3,
+      "transcribe": 4,
+      "understand": 4,
+      "research_factcheck": 3,
+      "script": 4,
+      "scene_plan": 3,
+      "voice": 5,
+      "visuals": 25,
+      "render": 30,
+      "qc": 5,
+      "packaging": 3,
+      "review_gate": 0,
+      "publish": 3
+    }
+  },
+  "recovery": {
+    "enabled": true,
+    "max_attempts_per_stage": 5,
+    "max_attempts_per_job": 20
   }
 }

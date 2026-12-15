@@ -47,7 +47,7 @@ def build_prompt(scene: dict,visual_style: dict,source_prefix: dict[str,str],neg
         negative_extra=get_config().images.negative_extra
     style=visual_style.get("image_style",{})
     visual=scene["visual"]
-    return clean_prompt(source_prefix.get(visual["source"],"")+visual["image_prompt"]+", "+style.get("look","")),clean_prompt(style.get("avoid","")+", "+negative_extra)
+    return clean_prompt(source_prefix.get(visual["source"],"")+visual["image_prompt"]+", "+style.get("look","")),clean_prompt(style.get("avoid","")+", "+negative_extra+", "+", ".join(visual_style.get("image_avoid",["generic stock-photo look","plastic skin","random text or logos","extra fingers","over-smoothed 3D render","watermarks"])))
 
 def is_flat(image: Path | Image.Image) -> bool:
     if isinstance(image,Path):
@@ -55,9 +55,9 @@ def is_flat(image: Path | Image.Image) -> bool:
             return is_flat(opened)
     return float(np.asarray(image.convert("RGB"),dtype=np.float32).std())<3.0
 
-def image_cache_key(provider: str,model: str,prompt: str,negative: str,seed: int,size: tuple[int,int],strength: float | None,steps: int,reference: Path | None = None,variant: str = "") -> str:
+def image_cache_key(provider: str,model: str,prompt: str,negative: str,seed: int,size: tuple[int,int],strength: float | None,steps: int,reference: Path | None = None,variant: str = "",style_references: list[Path] | None = None) -> str:
     ref=hashlib.sha256(reference.read_bytes()).hexdigest() if reference else None
-    return hashlib.sha256(json.dumps([provider,model,prompt,negative,seed,size,strength,steps,ref,variant],ensure_ascii=False).encode("utf-8")).hexdigest()
+    return hashlib.sha256(json.dumps([provider,model,prompt,negative,seed,size,strength,steps,ref,variant,[hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(style_references or [])[:2]]],ensure_ascii=False).encode("utf-8")).hexdigest()
 
 def contact_sheet(images: list[Path],labels: list[str],out_path: Path) -> Path:
     sheet=Image.new("RGB",(1080,max(1,(len(images)+3)//4)*480),"#181818")

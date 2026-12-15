@@ -11,4 +11,6 @@ def register(registry: StageRegistry) -> None:
         reads=['render','voice','scene_plan'];uses_style=False;uses_llm=False
         config_keys=('audio','qc','video')
         def run(self, ctx: JobContext) -> StageResult:
+            from guideforge.activity import emit
+            emit(ctx.job_id,'qc_check',stage='qc',data={'what':'duration, audio, captions and picture safety'})
             return run_checks(ctx)

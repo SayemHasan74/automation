@@ -205,3 +205,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ## Acceptance font conversion
 
 acceptance_body.ttf is a format conversion of the bundled Montserrat Bold WOFF to TTF for the `fonts add` / `fonts set` acceptance check. The family/PostScript names were changed to GuideForge Acceptance Bold; glyph outlines and metrics were retained. It remains under the Montserrat SIL OFL notice above and is an optional test font, not an active default.
+
+## Space Grotesk Bold — reference car-guide captions
+
+Self-hosted Latin font from Google Fonts, converted to WOFF1 for the existing renderer. See SpaceGrotesk-OFL.txt for its SIL Open Font License.

@@ -141,3 +141,48 @@ See [TELEGRAM](docs/TELEGRAM.md) for an example of every command and the approva
 `data/jobs/JOB/` holds the snapshot, owner inputs, versioned stage folders, final video, posting packages, covers, review sheets and logs. `data/exports/` holds files ready to upload manually. `data/uploads/`, `downloads/` and `cache/` are ignored runtime media. `data/guideforge.db` tracks ideas, jobs, usage and approvals. `data/backups/` holds the latest seven daily database/local-config backups. Style and assets belong in Git; secrets and runtime data do not.
 
 For implementation details, see [EXPLAINED](docs/EXPLAINED.md), [DECISIONS](docs/DECISIONS.md) and the Part 1–10 acceptance documents. Tests use `python -m pytest`; Remotion checks are `npm test`, `npm run typecheck` and `npm run check-vocab` inside `remotion/`.
+
+## Part 11 engine commands
+
+| Task | Command |
+| --- | --- |
+| Redo and explain routing | `python run.py redo JOB --feedback "make the voice slower" --explain` |
+| Compare versions | `python run.py jobs diff JOB script 1 2` |
+| Browse/change styles | `python run.py styles list`, `styles show car-guide`, `styles use JOB NAME` |
+| Learn a visual look | `python run.py stylefrom NAME IMAGE_OR_VIDEO...` |
+| Attach pictures | `python run.py media add JOB FILE... --mode as_is` |
+| Extract frames | `python run.py media frames JOB VIDEO --count 8` |
+| Inspect/tag music | `python run.py music list`, `music analyze`, `music mood FILE MOOD` |
+| Own-channel titles | `python run.py mychannel add URL`, `mychannel sync` |
+| Discovery reasons | `python run.py discover --dry-run --show-dropped` |
+| Per-video choices | `python run.py make SOURCE --voice VOICE --bg FILE --music MOOD --font-heading FILE --font-body FILE --media IMAGE` |
+
+See [styles](docs/STYLES.md), [media](docs/MEDIA.md), [music](docs/MUSIC.md), [redo](docs/REDO.md), [discovery](docs/DISCOVERY.md) and the [dashboard function list](guideforge/api_surface.md). The earlier [owner video corrections](docs/OWNER_VIDEO_REQUIREMENTS.md) are saved for the next task. Part 11 adds engine functions and Telegram/CLI controls; it does not add a web interface or log server.
+
+## Part 12: live logs and local server
+
+Start `python run.py serve` and open http://127.0.0.1:8765/live. Use `serve --dry-run` for fake providers or `serve --open` to open the page automatically. This is the small diagnostic page; the complete dashboard screens belong to Part 13.
+
+| Task | Command |
+| --- | --- |
+| Run the local service without Telegram | `python run.py serve` |
+| Queue a video while the app runs | `python run.py make LINK --queue` |
+| Read/follow human activity | `python run.py events JOB [--follow]` |
+| Read/follow raw tool output | `python run.py terminal JOB [--follow] [--plain]` |
+| Read/follow app output | `python run.py logs app [--follow]` |
+
+Telegram `/dashboard` gives the address, and `/status` includes recent human messages. The server and bot share the runner and draft. See [server setup](docs/DASHBOARD.md), [activity engine](docs/ACTIVITY.md), [API contract](docs/API.md) and [actual acceptance results](docs/PART12_ACCEPTANCE.md). Your earlier video correction requirements remain saved separately. No video publishes without your approval.
+
+
+## The dashboard
+
+Run `python run.py serve` and open the printed address. Home, New video, Jobs and the full Job page now use the real engine: upload sources and images, watch both logs, edit scripts and posting texts, request changes, compare versions, inspect files and approve exports. `serve --dry-run` uses fake content providers with the real local renderer. The six next-step pages clearly say they are coming later.
+
+The dark, lime-accent interface follows the supplied demo and adapts to phones. Remote browsers can log in with an HttpOnly session cookie; the token is never embedded in the page. Nothing posts without approval. See [dashboard usage and tests](docs/UI.md), [Part 13A results](docs/PART13A_ACCEPTANCE.md) and [screenshots](docs/ui_screens/).
+
+
+## Double-click startup
+
+On macOS, double-click `Start GuideForge.command` in the project folder. On Windows, double-click `Start GuideForge.bat`. These use this checkout and its virtual environment, start the app in the background if needed, and open Home; closing the launcher does not stop the app. A second launch reuses the running server. Run the platform setup script first on a fresh clone. The launcher does not pull Git updates or start a video.
+
+Desktop launchers use optional `app.tool_search_paths` from ignored `config/local.json` to find tools installed outside the normal desktop PATH. Set this to your installed tools' directories; executable discovery still uses `shutil.which`. These machine paths are never committed.

@@ -18,11 +18,14 @@ def word_count(text: str) -> int:
 
 def word_targets(config: Config) -> tuple[int,int,int]:
     target=round(config.video.target_seconds*config.script.words_per_second)
-    return target,math.ceil(target*(1-config.script.tolerance)),math.floor(target*(1+config.script.tolerance))
+    maximum=math.floor(config.video.max_seconds*config.script.words_per_second) if config.style.active in config.script.allow_longer_by_style else math.floor(target*(1+config.script.tolerance))
+    return target,math.ceil(target*(1-config.script.tolerance)),maximum
 
 
 def validation_config(config: Config, fake: bool = False) -> Config:
     result=config.model_copy(deep=True)
+    result.scene_plan.max_scene_sec=result.scene_plan.max_scene_sec_by_style.get(result.style.active,result.scene_plan.max_scene_sec)
+    result.script.min_tips=result.script.min_tips_by_style.get(result.style.active,result.script.min_tips)
     if fake:
         result.video.target_seconds=max(1,round(45/result.script.words_per_second))
     return result
@@ -72,7 +75,7 @@ def speakability_problems(text: str) -> list[str]:
     return problems
 
 
-def check_script(data: dict[str,Any], claims: list[dict[str,Any]], transcript: str, caption: str, config: Config) -> list[str]:
+def check_script(data: dict[str,Any], claims: list[dict[str,Any]], transcript: str, caption: str, config: Config, *, narration_policy: dict[str,Any] | None = None) -> list[str]:
     if not isinstance(data,dict):
         return ['Script must be a JSON object']
     raw=script_payload(data)
@@ -106,7 +109,16 @@ def check_script(data: dict[str,Any], claims: list[dict[str,Any]], transcript: s
             if not normalized_words(emphasis) or ' '+' '.join(normalized_words(emphasis))+' ' not in text:
                 problems.append(f"Emphasis {emphasis!r} does not appear in beat {beat['id']}")
     if beats:
-        problems.extend(hook_problems(beats[0]['text'],config))
+        hook_config=config
+        if narration_policy:
+            hook_config=config.model_copy(deep=True)
+            hook_config.script.max_hook_words=narration_policy.get('hook_max_words',hook_config.script.max_hook_words)
+            allowed=narration_policy.get('allowed_hook_openers',[])
+            hook_config.script.banned_openers=[value for value in hook_config.script.banned_openers if value not in allowed]
+        problems.extend(hook_problems(beats[0]['text'],hook_config))
+    if narration_policy and narration_policy.get('enabled'):
+        from guideforge.car_guide import narration_problems
+        problems.extend(narration_problems(raw,narration_policy))
     spoken=' '.join(beat['text'] for beat in beats)
     count=word_count(spoken)
     _,minimum,maximum=word_targets(config)

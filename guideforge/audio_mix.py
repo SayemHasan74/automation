@@ -35,6 +35,8 @@ def mux_final(folder: Path, audio: Any) -> Path:
 
 
 def build_mix(ctx: JobContext, correction_db: float = 0) -> Path:
+    from guideforge.activity import emit
+    emit(ctx.job_id,'audio_mix',stage='render')
     folder=ctx.stage_dir('render');duration=probe(folder/'video_noaudio.mp4')['duration_s']
     visuals=stage_json(ctx,'visuals','json');timeline=stage_json(ctx,'voice','timeline')
     narration=ctx.stage_dir('voice')/ctx.previous('voice').files['audio']
@@ -43,10 +45,20 @@ def build_mix(ctx: JobContext, correction_db: float = 0) -> Path:
         path=result.get('path') or result.get('file')
         if path:result['path']=str(ctx.root/'assets'/path)
         return result
-    music=asset(visuals.get('music') or {})
+    overrides=ctx.job_dir/'audio_override.json';audio_options=json.loads(overrides.read_text(encoding='utf-8')) if overrides.exists() else {}
+    job_file=ctx.job_dir/'job_overrides.json';job_options=json.loads(job_file.read_text(encoding='utf-8')) if job_file.exists() else {}
+    plan=stage_json(ctx,'scene_plan','json')
+    from guideforge.music import select_music
+    chosen,warnings=select_music(ctx.job_id,plan.get('music_mood','none'),sum(s.get('camera',{}).get('intensity',.5) for s in plan['scenes'])/max(1,len(plan['scenes'])),ctx.config,ctx.root,ctx.db,override=job_options.get('music'),reroll=audio_options.get('music_reroll',0))
+    music=asset((chosen or {}) if 'music_mood' in plan or job_options.get('music') else visuals.get('music') or {})
+    if 'music_volume_db' in audio_options and music:music['volume_db']=audio_options['music_volume_db']
     if not music.get('path'):music={}
     times={scene['id']:scene['start_ms'] for scene in timeline['scenes']}
     effects=[{**asset(effect),'start_ms':times[effect['scene_id']]} for effect in visuals.get('sfx',[]) if effect.get('path') or effect.get('file')]
+    if 'sfx_volume_db' in audio_options:
+        for effect in effects:effect['volume_db']=audio_options['sfx_volume_db']
+    from guideforge.platform_utils import atomic_text
+    atomic_text(folder/'audio.json',json.dumps({'track':chosen.get('file') if chosen else None,'music_volume_db':music.get('volume_db'),'sfx_volume_db':audio_options.get('sfx_volume_db',ctx.config.sfx.volume_db),'warnings':warnings},indent=2))
     narrator_db=-20.0
     if music:
         measured=run_command([tool('ffmpeg'),'-i',str(narration),'-af','volumedetect','-f','null','-'],timeout=120).stderr

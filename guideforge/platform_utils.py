@@ -13,6 +13,14 @@ def is_macos() -> bool:
 def venv_executable(root: Path) -> Path:
     return root / ".venv" / ("Scripts" if is_windows() else "bin") / ("python.exe" if is_windows() else "python")
 
+
+def configure_tool_path(directories: list[str],root: Path) -> None:
+    """Restore explicitly configured machine tool locations for GUI launches."""
+    if not directories:return
+    paths=[str((root/Path(value).expanduser()).resolve()) for value in directories]
+    existing=os.environ.get('PATH','').split(os.pathsep)
+    os.environ['PATH']=os.pathsep.join(dict.fromkeys([*paths,*existing]))
+
 def atomic_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + "." + uuid4().hex + ".tmp")
@@ -154,10 +162,12 @@ def restart_command(root: Path) -> list[str]:
     return [str(venv_executable(root)),str(root/'run.py'),'bot']
 
 
-def restart_self(root: Path | None = None) -> None:
+def restart_self(root: Path | None = None, *, mode: str = 'bot',dry_run: bool = False) -> None:
     from guideforge.paths import repo_root
     from guideforge.subprocess_utils import launch_detached
-    root=root or repo_root();launch_detached(restart_command(root),cwd=root,output=root/'data/logs/bot-restart.log',options=detached_options())
+    root=root or repo_root();command=restart_command(root)
+    if mode=='serve':command=[str(venv_executable(root)),str(root/'run.py'),'serve']+(['--dry-run'] if dry_run else [])
+    launch_detached(command,cwd=root,output=root/'data/logs/app-restart.log',options=detached_options())
     exit_process()
 
 
@@ -171,3 +181,45 @@ def update_command(root: Path) -> list[str]:
     name='powershell' if is_windows() else 'bash';executable=shutil.which(name)
     if executable is None:raise GuideForgeError(f'{name} is required for updates')
     return [executable,'-NoProfile','-ExecutionPolicy','Bypass','-File',str(root/'scripts/update_windows.ps1')] if is_windows() else [executable,str(root/'scripts/update_mac.sh')]
+
+
+def folder_command(path: Path) -> list[str] | None:
+    import shutil
+    if is_windows():return None
+    executable=shutil.which('open' if is_macos() else 'xdg-open')
+    if not executable:raise RuntimeError('No folder opener is installed')
+    return [executable,str(path)]
+
+
+def open_folder(path: Path) -> None:
+    test_log=os.environ.get('GUIDEFORGE_TEST_OPEN_LOG')
+    if test_log:
+        with Path(test_log).open('a',encoding='utf-8') as handle:handle.write(str(path)+'\n')
+        return
+    if is_windows():os.startfile(str(path))
+    else:
+        from guideforge.subprocess_utils import run_command
+        run_command(folder_command(path),timeout=10)
+
+
+def terminate_pid(pid: int) -> None:
+    """Stop an explicitly owned background server, with portable process cleanup."""
+    if is_windows():
+        from guideforge.subprocess_utils import run_command
+        command=process_tree_command(pid)
+        if command:run_command(command,timeout=10)
+    else:
+        import signal
+        try:os.kill(pid,signal.SIGTERM)
+        except ProcessLookupError:pass
+
+
+def network_hosts() -> set[str]:
+    import socket
+    hosts={'127.0.0.1','::1'}
+    try:hosts.update(item[4][0] for item in socket.getaddrinfo(socket.gethostname(),None))
+    except OSError:pass
+    return hosts
+
+def network_addresses(port: int) -> list[str]:
+    return [f'http://[{host}]:{port}/' if ':' in host else f'http://{host}:{port}/' for host in sorted(network_hosts())]

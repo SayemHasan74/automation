@@ -52,6 +52,15 @@ def prepare_public(visuals: dict[str,Any],visuals_dir: Path,public: Path,root: P
                 destination=target/f'{key}.png'
                 with Image.open(source) as opened:opened.save(destination,format='PNG')
                 item[key]=destination.relative_to(public).as_posix()
+        if scene.get('source_map_clip'):
+            source=contained_file(visuals_dir,scene['source_map_clip'],identifier);destination=target/'map_zoom.mp4';shutil.copyfile(source,destination)
+            item['map_video']=destination.relative_to(public).as_posix()
+        if scene.get('source_map_files'):
+            item['map_images']=[]
+            for index,relative in enumerate(scene['source_map_files']):
+                source=contained_file(visuals_dir,relative,identifier);destination=target/f'map_{index+1:02}.png'
+                with Image.open(source) as opened:opened.save(destination,format='PNG')
+                item['map_images'].append(destination.relative_to(public).as_posix())
         if not item['image']:raise RenderError(f"Scene {identifier}: missing image path")
         if item['fg']:
             shadow_image(target/'fg.png',target/'shadow.png',motion['shadow']['blur_px'])

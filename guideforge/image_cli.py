@@ -28,7 +28,9 @@ def image_command(args: Any,config: Config,console: Any) -> int:
         reference_strength="medium"
         if getattr(args,"strength",None) is not None:
             reference_strength=min(("low","medium"),key=lambda name:abs(getattr(config.images,"strength_"+name)-args.strength))
-        provider.generate(prompt,output,width=width,height=height,seed=getattr(args,"seed",0),reference=getattr(args,"reference",None),strength=getattr(args,"strength",None),negative=negative,steps=config.images.steps,variant=reference_strength+":0" if getattr(args,"reference",None) else "")
+        from guideforge.styles import effective_files
+        references=[path for name,path in sorted(effective_files(root/'style',getattr(args,'style',None) or config.style.active).items()) if name.startswith('refs/')][:2]
+        provider.generate(prompt,output,width=width,height=height,seed=getattr(args,"seed",0),reference=getattr(args,"reference",None),strength=getattr(args,"strength",None),negative=negative,steps=config.images.steps,variant=reference_strength+":0" if getattr(args,"reference",None) else "",**({'style_references':references} if config.providers.image=='codex_imagegen' else {}))
         if args.action=="setup" and config.providers.image!="codex_imagegen":
             depth=get_provider("depth",config.providers.depth,**({"config":config,"root":root} if config.providers.depth!="fake" else {}))
             depth.estimate(output,output.with_name("image_setup_depth.png"))

@@ -2,7 +2,9 @@
   "name": "default",
   "background": {
     "active": "",
-    "fit": "cover"
+    "fit": "cover",
+    "file": "",
+    "mode": "fallback"
   },
   "fonts": {
     "heading": "",
@@ -77,5 +79,13 @@
       "height_pct": 58,
       "radius_px": 36
     }
-  }
+  },
+  "image_avoid": [
+    "generic stock-photo look",
+    "plastic skin",
+    "random text or logos",
+    "extra fingers",
+    "over-smoothed 3D render",
+    "watermarks"
+  ]
 }

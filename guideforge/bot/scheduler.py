@@ -36,14 +36,19 @@ def daily_run(config: Config | None = None,root: Path | None = None, *, messenge
         with transaction(db):
             if db.execute('SELECT 1 FROM schedule_runs WHERE day=?',(day,)).fetchone():return {'found':0,'jobs':[],'note':'Daily run already recorded for today'}
             db.execute('INSERT INTO schedule_runs(day,started_at,found,made,note) VALUES (?,?,0,0,?)',(day,now(),'started'))
+        from guideforge.activity import emit
+        emit(None,'daily_run',config=config,root=root)
         candidates=discover(config=config,root=root) if config.discovery.enabled else [];used=db.execute("SELECT count FROM usage WHERE day=? AND kind='video'",(day,)).fetchone();remaining=max(0,config.limits.max_videos_per_day-(used[0] if used else 0));jobs=[];titles=[]
         for candidate in candidates[:min(config.schedule.videos_per_run,remaining)]:
-            jobs.append(create_job(candidate.url,config=config,root=root,notes=candidate.meta.get('reason','')));titles.append(candidate.title)
+            jobs.append(create_job(candidate.url,config=config,root=root,notes=candidate.meta.get('reason',''),source_style=candidate.meta.get('source_style'),source_summary=candidate.title));titles.append(candidate.title+' ['+json.loads((data/'jobs'/jobs[-1]/'job.json').read_text(encoding='utf-8'))['style_choice']['name']+': '+json.loads((data/'jobs'/jobs[-1]/'job.json').read_text(encoding='utf-8'))['style_choice']['reason']+']')
         note='Daily run: found '+str(len(candidates))+', '+('making '+', '.join(titles) if jobs else 'nothing queued')
         with db:db.execute('UPDATE schedule_runs SET found=?,made=?,note=? WHERE day=?',(len(candidates),len(jobs),note,day))
+        emit(None,'daily_empty' if not jobs else 'daily_run_finished',message=note,config=config,root=root)
         if messenger:messenger.send_text(note)
         return {'found':len(candidates),'jobs':jobs,'note':note}
     except Exception:
+        from guideforge.activity import emit
+        emit(None,'daily_run_failed',level='error',message='The daily run failed. Open Health for help.',config=config,root=root)
         with db:db.execute('UPDATE schedule_runs SET note=? WHERE day=?',('Daily run failed; inspect logs before trying again',day))
         raise
     finally:db.close()
@@ -60,5 +65,7 @@ class Scheduler:
                 daily_run(self.config,self.root,messenger=self.messenger,instant=instant)
             if local.hour>=3 and not db.execute('SELECT 1 FROM kv WHERE key=?',(f'backup:{day}',)).fetchone():
                 backup(self.config,self.root)
+                from guideforge.topics import sync_my_channels
+                sync_my_channels(config=self.config,root=self.root)
                 with db:db.execute('INSERT OR REPLACE INTO kv(key,value) VALUES (?,?)',(f'backup:{day}','done'))
         finally:db.close()

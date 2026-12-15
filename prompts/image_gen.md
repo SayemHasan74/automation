@@ -1,1 +1,3 @@
 Use your image generation tool ($imagegen) to create exactly ONE image. Portrait orientation, aspect ratio 9:16 or the closest supported size. Description: {{prompt}}. The image must not contain: {{negative}}. {{reference_instruction}} After it is generated, save the final image as ./out.png in the current directory (copy it from the generated images folder if needed). Do not generate more than one image. Do not write or run any other code. Reply with only the word DONE.
+
+Attached STYLE reference images guide colour, lighting, texture and composition feel only. Do not copy their characters, logos, brand names or readable text.

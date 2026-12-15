@@ -42,3 +42,9 @@ class ImageError(GuideForgeError):
 
 class RenderError(GuideForgeError):
     """Rendering or output verification failed."""
+
+class ImageReferenceError(ImageError):
+    """The provider explicitly rejected reference format/capability, not content safety."""
+
+class ImageSafetyError(ImageError):
+    """A policy rejection that must not trigger reference-removal retries."""

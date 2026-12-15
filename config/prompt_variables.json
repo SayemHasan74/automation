@@ -1,0 +1,106 @@
+{
+  "scene_patch.md": [
+    "image_style_avoid",
+    "image_style_look",
+    "instruction",
+    "scene_id",
+    "scene_json",
+    "vocab_json"
+  ],
+  "packaging.md": [
+    "hook",
+    "owner_notes",
+    "platform_specs_json",
+    "script_text",
+    "unverified_note",
+    "video_kind"
+  ],
+  "understand.md": [
+    "caption",
+    "duration",
+    "has_speech",
+    "language",
+    "sheet_index",
+    "title",
+    "transcript",
+    "uploader"
+  ],
+  "common.md": [],
+  "script_owner.md": [
+    "game_context",
+    "owner_notes",
+    "owner_script",
+    "topic"
+  ],
+  "smoke.md": [
+    "word"
+  ],
+  "style_extract.md": [
+    "measurements_json",
+    "vocab_json"
+  ],
+  "script.md": [
+    "claims_usable_json",
+    "game_context",
+    "key_moments_summary",
+    "max_hook_words",
+    "max_tips",
+    "max_words",
+    "min_tips",
+    "min_words",
+    "owner_feedback",
+    "owner_notes",
+    "previous_script",
+    "target_words",
+    "topic",
+    "video_kind",
+    "verification_voice_rule"
+  ],
+  "style_pick.md": [
+    "profiles",
+    "source_summary"
+  ],
+  "scene_plan.md": [
+    "beats_json",
+    "image_style_avoid",
+    "image_style_look",
+    "key_frames_json",
+    "max_scene_sec",
+    "max_scenes",
+    "max_text_items",
+    "max_text_words",
+    "min_scenes",
+    "owner_feedback",
+    "owner_notes",
+    "owner_script_present",
+    "video_kind",
+    "visual_json",
+    "vocab_json"
+  ],
+  "topic_dedupe.md": [
+    "candidates",
+    "known_titles"
+  ],
+  "factcheck.md": [
+    "claims_json",
+    "game_context",
+    "topic"
+  ],
+  "image_gen.md": [
+    "negative",
+    "prompt",
+    "reference_instruction"
+  ],
+  "discovery_pick.md": [
+    "candidates",
+    "n",
+    "video_kind"
+  ],
+  "feedback.md": [
+    "beats_summary",
+    "feedback",
+    "scenes_summary",
+    "vocab_json",
+    "voice_summary"
+  ]
+}

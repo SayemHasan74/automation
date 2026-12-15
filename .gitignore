@@ -15,3 +15,8 @@ remotion/.remotion/
 
 data/secrets/
 config/local_discovery.json
+
+config/local_platforms.json
+config/*.lock
+
+.env.lock

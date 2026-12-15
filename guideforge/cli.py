@@ -20,7 +20,8 @@ from guideforge.subprocess_utils import run_command
 from guideforge.urlnorm import normalize_url
 
 
-def doctor(config: Config, console: Console) -> int:
+def doctor(config: Config, console: Console, *, root: Path | None = None,checks: list[dict] | None = None) -> int:
+    explicit_root=root is not None;root=root or repo_root()
     table = Table(title="GuideForge doctor")
     for column in ["Status","Check","Details / exact fix"]:
         table.add_column(column)
@@ -29,10 +30,11 @@ def doctor(config: Config, console: Console) -> int:
         nonlocal failures
         failures += status=='FAIL'
         table.add_row(status,check,detail)
+        if checks is not None:checks.append({'name':check,'status':{'PASS':'ok','WARN':'warn','FAIL':'fail'}[status],'detail':detail,'fix_hint':detail if status!='PASS' else ''})
     row('PASS' if sys.version_info >= (3,11) else 'FAIL','Python',sys.version.split()[0] if sys.version_info >= (3,11) else install_command('python'))
-    data = (repo_root()/config.app.data_dir)
+    data = (root/config.app.data_dir)
     try:
-        ensure_data(config)
+        ensure_data(config,root) if explicit_root else ensure_data(config)
         probe = data / '.doctor-write-test'
         probe.write_text('ok',encoding='utf-8')
         probe.unlink()
@@ -98,12 +100,12 @@ def doctor(config: Config, console: Console) -> int:
     else:
         row('WARN','GPU',install_command('gpu'))
     try:
-        free = shutil.disk_usage(data if data.exists() else repo_root()).free/(1024**3)
+        free = shutil.disk_usage(data if data.exists() else root).free/(1024**3)
         row('PASS' if free>=20 else 'WARN','Disk',f'{free:.1f} GB free' if free>=20 else disk_fix())
     except OSError:
         row('WARN','Disk','Check data directory permissions')
     from dotenv import dotenv_values
-    values = dotenv_values(repo_root()/'.env',encoding='utf-8')
+    values = dotenv_values(root/'.env',encoding='utf-8')
     missing = [k for k in ['TELEGRAM_BOT_TOKEN','TELEGRAM_ALLOWED_USER_ID','YOUTUBE_CLIENT_SECRETS_FILE','ELEVENLABS_API_KEY','OPENAI_API_KEY'] if not values.get(k)]
     row('WARN' if missing else 'PASS','.env',env_fix()+'; set '+', '.join(missing) if missing else 'Configured')
     for module in ('torch','diffusers'):
@@ -134,10 +136,10 @@ def doctor(config: Config, console: Console) -> int:
     else:
         row('PASS','Image provider',image_detail)
     from guideforge.render import cli_path,find_node
-    remotion=repo_root()/'remotion'
+    remotion=root/'remotion'
     row('PASS' if (remotion/'node_modules').is_dir() else 'WARN','Remotion packages','Installed' if (remotion/'node_modules').is_dir() else 'cd remotion && npm ci')
     try:
-        node=find_node();cli=cli_path(repo_root())
+        node=find_node();cli=cli_path(root)
         row('PASS','Remotion CLI',f'{cli.name} (package bin)')
         try:
             result=run_command([node,str(remotion/'scripts/browser-status.mjs')],timeout=10,cwd=remotion)
@@ -148,7 +150,7 @@ def doctor(config: Config, console: Console) -> int:
         row('WARN','Remotion CLI','cd remotion && npm ci')
         row('WARN','Remotion browser','cd remotion && node node_modules/@remotion/cli/remotion-cli.js browser ensure')
     from guideforge.assets import asset_files
-    row('PASS','Assets','; '.join(f'{kind}: {len(asset_files(kind))}' for kind in ('backgrounds','music','sfx')))
+    row('PASS','Assets','; '.join(f'{kind}: {len(asset_files(kind,root))}' for kind in ('backgrounds','music','sfx')))
     import os
     for label,keys in {'Telegram bot':['TELEGRAM_BOT_TOKEN'],'Allowed owner':['TELEGRAM_ALLOWED_USER_ID'],'YouTube credentials':['YOUTUBE_CLIENT_SECRETS_FILE'],'Facebook credentials':['FACEBOOK_PAGE_ID','FACEBOOK_PAGE_TOKEN'],'Instagram credentials':['INSTAGRAM_USER_ID','INSTAGRAM_ACCESS_TOKEN'],'TikTok credentials':['TIKTOK_CLIENT_KEY','TIKTOK_CLIENT_SECRET']}.items():
         configured=all(os.environ.get(key) for key in keys);row('PASS' if configured else 'WARN',label,'Configured' if configured else 'Not configured; see docs/PUBLISHING.md or run bot setup')
@@ -156,8 +158,15 @@ def doctor(config: Config, console: Console) -> int:
         import telegram
         row('PASS','python-telegram-bot',telegram.__version__)
     except ImportError:row('WARN','python-telegram-bot','python -m pip install -r requirements.txt')
+    for module in ('cv2','PIL','numpy'):
+        try:__import__(module);row('PASS',module,'Importable')
+        except ImportError:row('WARN',module,'python -m pip install -r requirements.txt')
+    from guideforge.style_profiles import profiles
+    for profile in profiles(root):row('WARN' if profile['missing'] else 'PASS','Style '+profile['name'],'Missing: '+', '.join(profile['missing']) if profile['missing'] else profile['video_kind'])
     from guideforge.operations import git_status
-    status=git_status(repo_root());row('PASS' if status.get('available') and status.get('remote') else 'WARN','Git remote','Configured' if status.get('remote') else 'Clone the GitHub repository and configure its remote')
+    status=git_status(root);row('PASS' if status.get('available') and status.get('remote') else 'WARN','Git remote','Configured' if status.get('remote') else 'Clone the GitHub repository and configure its remote')
+    from guideforge.health import dashboard_checks
+    for check in dashboard_checks(config):row({'ok':'PASS','warn':'WARN','fail':'FAIL'}[check['status']],check['name'],check['detail']+(' — '+check['fix_hint'] if check['status']!='ok' else ''))
     console.print(table)
     return 1 if failures else 0
 
@@ -166,6 +175,10 @@ def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(prog='run.py',description='GuideForge Part 1: human-reviewed, export-only pipeline')
     commands = result.add_subparsers(dest='command',required=True)
     commands.add_parser('doctor')
+    serve=commands.add_parser('serve');serve.add_argument('--host');serve.add_argument('--port',type=int);serve.add_argument('--open',action='store_true');serve.add_argument('--dry-run',action='store_true')
+    for name in ('events','terminal'):
+        log=commands.add_parser(name);log.add_argument('id');log.add_argument('--follow',action='store_true');log.add_argument('--plain',action='store_true')
+    logs=commands.add_parser('logs');logs.add_argument('target',choices=['app']);logs.add_argument('--follow',action='store_true');logs.add_argument('--plain',action='store_true')
     fonts=commands.add_parser('fonts').add_subparsers(dest='action',required=True)
     fonts.add_parser('list')
     font_add=fonts.add_parser('add');font_add.add_argument('path',type=Path);font_add.add_argument('--name');font_add.add_argument('--force',action='store_true')
@@ -182,9 +195,11 @@ def parser() -> argparse.ArgumentParser:
     backgrounds=commands.add_parser('bg').add_subparsers(dest='action',required=True)
     backgrounds.add_parser('list')
     background_add=backgrounds.add_parser('add');background_add.add_argument('path',type=Path);background_add.add_argument('--name');background_add.add_argument('--force',action='store_true')
-    background_set=backgrounds.add_parser('set');background_set.add_argument('name');background_set.add_argument('--style')
+    background_set=backgrounds.add_parser('set');background_set.add_argument('name');background_set.add_argument('--style','--profile',dest='style')
     styles=commands.add_parser('styles').add_subparsers(dest='action',required=True)
     styles.add_parser('list')
+    styles.add_parser('show').add_argument('name')
+    use_style=styles.add_parser('use');use_style.add_argument('id');use_style.add_argument('name')
     new=styles.add_parser('new');new.add_argument('name');new.add_argument('--from',dest='copy_source',default='default')
     voices=commands.add_parser('voices').add_subparsers(dest='action')
     listing=voices.add_parser('list');listing.add_argument('--lang');listing.add_argument('--gender',choices=['Male','Female'])
@@ -223,10 +238,14 @@ def parser() -> argparse.ArgumentParser:
     make.add_argument('--model-for',action='append',default=[])
     make.add_argument('--choose-model',action='store_true')
     make.add_argument('--style')
+    for flag in ('voice','rate','pitch','bg','music','font-heading','font-body'):make.add_argument('--'+flag)
+    make.add_argument('--media',type=Path,action='append',default=[])
+    make.add_argument('--media-mode',choices=['as_is','restyle','reference'],default='as_is')
     make.add_argument('--from-stage')
     make.add_argument('--up-to')
     make.add_argument('--dry-run',action='store_true')
     make.add_argument('--force',action='store_true')
+    make.add_argument('--queue',action='store_true')
     jobs = commands.add_parser('jobs').add_subparsers(dest='action',required=True)
     jobs.add_parser('list')
     for name in ['show','resume','approve','cancel','notes','script']:
@@ -242,12 +261,15 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument('--up-to')
             command.add_argument('--from-stage')
             command.add_argument('--dry-run',action='store_true')
+    diff=jobs.add_parser('diff');diff.add_argument('id');diff.add_argument('stage');diff.add_argument('v1',type=int);diff.add_argument('v2',type=int)
     versions=jobs.add_parser('versions');versions.add_argument('id')
     use=jobs.add_parser('use');use.add_argument('id');use.add_argument('stage');use.add_argument('version',type=int)
     unpin=jobs.add_parser('unpin');unpin.add_argument('id');unpin.add_argument('stage')
-    redo=commands.add_parser('redo');redo.add_argument('id',nargs='?');redo.add_argument('target',nargs='?',choices=['script','scene_plan','scene','voice','packaging']);redo.add_argument('scene_id',nargs='?');redo.add_argument('--feedback',default='');redo.add_argument('--through');redo.add_argument('--reroll',action='store_true');redo.add_argument('--rate',default='');redo.add_argument('--voice',default='');redo.add_argument('--from-stage')
+    redo=commands.add_parser('redo');redo.add_argument('id',nargs='?');redo.add_argument('target',nargs='?',choices=['script','scene_plan','scene','voice','audio','visuals','packaging']);redo.add_argument('scene_id',nargs='?');redo.add_argument('--feedback',default='');redo.add_argument('--through');redo.add_argument('--reroll',action='store_true');redo.add_argument('--rate',default='');redo.add_argument('--voice',default='');redo.add_argument('--from-stage');redo.add_argument('--explain',action='store_true')
+    manage=commands.add_parser('manage');manage.add_argument('operation');manage.add_argument('--body-file',type=Path)
+    ui=commands.add_parser('ui');ui.add_argument('action',choices=['test'])
     remember=commands.add_parser('remember');remember.add_argument('rule');remember.add_argument('--style')
-    extract=commands.add_parser('stylefrom');extract.add_argument('source',nargs='?');extract.add_argument('--name')
+    extract=commands.add_parser('stylefrom');extract.add_argument('source',nargs='?');extract.add_argument('inputs',nargs='*');extract.add_argument('--name');extract.add_argument('--overwrite',action='store_true')
     ideas = commands.add_parser('ideas').add_subparsers(dest='action',required=True)
     add = ideas.add_parser('add')
     add.add_argument('url')
@@ -257,13 +279,28 @@ def parser() -> argparse.ArgumentParser:
     bot=commands.add_parser('bot');bot.add_argument('action',nargs='?',choices=['setup']);bot.add_argument('--dry-run',action='store_true');bot.add_argument('--selftest',action='store_true')
     commands.add_parser('auth').add_argument('action',choices=['status','youtube','tiktok','instagram-refresh'])
     post=commands.add_parser('post');post.add_argument('id',nargs='?');post.add_argument('--platform',choices=['youtube','facebook','instagram','tiktok']);post.add_argument('--mode',choices=['export','api_private','api_draft','api_public']);post.add_argument('--force',action='store_true')
-    discover=commands.add_parser('discover');discover.add_argument('--limit',type=int);discover.add_argument('--dry-run',action='store_true')
+    discover=commands.add_parser('discover');discover.add_argument('--limit',type=int);discover.add_argument('--dry-run',action='store_true');discover.add_argument('--show-dropped',action='store_true')
     for name in ['sources','searches']:
-        subs=commands.add_parser(name).add_subparsers(dest='action',required=True);subs.add_parser('list');subs.add_parser('add').add_argument('value');subs.add_parser('remove').add_argument('value',type=int)
+        subs=commands.add_parser(name).add_subparsers(dest='action',required=True);subs.add_parser('list');add_source=subs.add_parser('add');add_source.add_argument('value');add_source.add_argument('style',nargs='?',default='auto');subs.add_parser('remove').add_argument('value',type=int);source_style=subs.add_parser('style');source_style.add_argument('index',type=int);source_style.add_argument('name')
     schedule=commands.add_parser('schedule');schedule.add_argument('action',nargs='?',choices=['status','run-now','on','off','time']);schedule.add_argument('time',nargs='?')
     commands.add_parser('backup');update=commands.add_parser('update');update.add_argument('--yes',action='store_true')
     for name in ['music','sfx']:
-        add=commands.add_parser(name).add_subparsers(dest='action',required=True).add_parser('add');add.add_argument('path',type=Path);add.add_argument('--mood' if name=='music' else '--name',dest='name',required=True);add.add_argument('--force',action='store_true')
+        asset_commands=commands.add_parser(name).add_subparsers(dest='action',required=True)
+        if name=='music':
+            asset_commands.add_parser('list');asset_commands.add_parser('analyze').add_argument('file',nargs='?');mood=asset_commands.add_parser('mood');mood.add_argument('file');mood.add_argument('mood')
+        add=asset_commands.add_parser('add');add.add_argument('path',type=Path);add.add_argument('--mood' if name=='music' else '--name',dest='name',required=True);add.add_argument('--force',action='store_true')
+    channels=commands.add_parser('mychannel').add_subparsers(dest='action',required=True)
+    channels.add_parser('list');channels.add_parser('sync');channels.add_parser('add').add_argument('value');channels.add_parser('remove').add_argument('value',type=int)
+    media=commands.add_parser('media').add_subparsers(dest='action',required=True)
+    for name in ('add','list','remove','assign','mode','frames'):
+        sub=media.add_parser(name);sub.add_argument('id')
+        if name=='add':
+            sub.add_argument('files',type=Path,nargs='+');sub.add_argument('--mode',choices=['as_is','restyle','reference'],default='as_is');sub.add_argument('--scene');sub.add_argument('--own',action='store_true',default=None)
+        if name in ('remove','assign','mode'):sub.add_argument('file')
+        if name=='assign':sub.add_argument('--scene',required=True)
+        if name=='mode':sub.add_argument('mode',choices=['as_is','restyle','reference']);sub.add_argument('--own',action='store_true')
+        if name=='frames':
+            sub.add_argument('video',nargs='?');sub.add_argument('--count',type=int);sub.add_argument('--every',type=float);sub.add_argument('--pick',choices=['auto','none'],default='auto');sub.add_argument('--scenes')
     return result
 
 
@@ -303,6 +340,27 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         config = get_config()
+        if args.command=='manage':
+            from guideforge.service import AppService
+            import json
+            body=json.loads(args.body_file.read_text(encoding='utf-8')) if args.body_file else {}
+            console.print_json(data=AppService(config).admin(args.operation,body))
+            return 0
+        if args.command=='ui':
+            from guideforge.subprocess_utils import run_command
+            from guideforge.paths import repo_root
+            import shutil
+            node=shutil.which('node')
+            if not node:raise GuideForgeError('Install Node 20 or newer to run UI tests.')
+            result=run_command([node,'--test',str(repo_root()/'tests/ui/unit.test.mjs')],timeout=120)
+            console.print(result.stdout,markup=False)
+            return 0
+        if args.command in {'serve','events','terminal','logs'}:
+            from guideforge.activity_cli import command as activity_command
+            return activity_command(args,config,console)
+        from guideforge.part11_cli import command as part11_command
+        handled=part11_command(args,config,console)
+        if handled is not None:return handled
         if args.command in {'bot','auth','post','discover','sources','searches','schedule','backup','update','music','sfx'}:
             from guideforge.operations_cli import command
             return command(args,config,console)
@@ -317,7 +375,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command=='redo':
             if not args.id:console.print('Usage: run.py redo <job_id> --feedback TEXT');return 2
             from guideforge.redo import redo_job
-            result=redo_job(args.id,args.target,feedback=args.feedback,scene_id=args.scene_id,rate=args.rate,voice=args.voice,reroll=args.reroll,from_stage=args.from_stage,through=args.through,config=config)
+            result=redo_job(args.id,args.target,feedback=args.feedback,scene_id=args.scene_id,rate=args.rate,voice=args.voice,reroll=args.reroll,from_stage=args.from_stage,through=args.through,config=config,explain=args.explain,on_explain=(lambda route:console.print(json.dumps(route,indent=2,ensure_ascii=False))) if args.explain else None)
+            console.print('Changes: '+json.dumps(result.get('changes',{}),ensure_ascii=False,indent=2))
             console.print('Parsed actions: '+json.dumps(result['understood'],ensure_ascii=False));console.print(result['summary'])
             if result['suggested_rules']:console.print('Suggested rules (not saved): '+json.dumps(result['suggested_rules']))
             return 1 if result['error'] else 0
@@ -429,8 +488,14 @@ def main(argv: list[str] | None = None) -> int:
                     raise GuideForgeError('--model-for requires task=NAME')
                 task,name = item.split('=',1)
                 overrides[task] = name
-            job_id = create_job(args.url,config=config,model_overrides=overrides,style=args.style,force=args.force,notes=args.notes,notes_file=args.notes_file,script_file=args.script_file)
+            job_id = create_job(args.url,config=dry_config(config) if args.dry_run else config,model_overrides=overrides,style=args.style,force=args.force,notes=args.notes,notes_file=args.notes_file,script_file=args.script_file,overrides={key:getattr(args,key) for key in ('voice','rate','pitch','bg','music','font_heading','font_body') if getattr(args,key) is not None},media=args.media,media_mode=args.media_mode)
             console.print(f'Created job {job_id}')
+            if args.queue:
+                from filelock import FileLock,Timeout
+                try:
+                    with FileLock(ensure_data(config)/'app.lock',timeout=0):console.print('Queued; start the app to run it: python run.py serve')
+                except Timeout:console.print('Queued; the running app will pick it up.')
+                return 0
             status = run_job(job_id,args.from_stage,up_to=args.up_to,config=config,dry_run=args.dry_run)
             console.print(f'{job_id}: {status}')
             return 0
@@ -451,7 +516,7 @@ def main(argv: list[str] | None = None) -> int:
                 from guideforge.locking import pipeline_lock
                 days = config.cleanup.keep_source_days if args.older_than_days is None else args.older_than_days
                 with pipeline_lock(data):
-                    files,size = cleanup(data,db,days,dry_run=args.dry_run)
+                    files,size = cleanup(data,db,days,dry_run=args.dry_run,keep_job_days=config.cleanup.keep_job_days)
                 for path in files:
                     console.print(str(path))
                 console.print(f"{'Would free' if args.dry_run else 'Freed'} {size} bytes ({size/(1024*1024):.2f} MB); {len(files)} entries")
@@ -467,6 +532,8 @@ def main(argv: list[str] | None = None) -> int:
                 elif args.action=='cancel':
                     get_job(db,args.id)
                     set_status(db,args.id,'cancelled')
+                    from guideforge.activity import emit
+                    emit(args.id,'job_cancelled',config=config)
                     console.print(f'{args.id}: cancelled')
             elif args.command=='ideas':
                 if args.action=='add':

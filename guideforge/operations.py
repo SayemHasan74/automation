@@ -20,6 +20,8 @@ def backup(config: Config | None = None,root: Path | None = None) -> Path:
     if local.is_file():shutil.copyfile(local,folder/'local.json')
     for old in sorted((p for p in (data/'backups').iterdir() if p.is_dir() and p.name.isdigit() and len(p.name)==8),key=lambda p:p.name,reverse=True)[7:]:
         if old.is_dir() and old.name.isdigit():shutil.rmtree(old)
+    from guideforge.activity import emit
+    emit(None,'backup_done',config=config,root=root)
     return folder
 
 
@@ -32,7 +34,11 @@ def git_status(root: Path | None = None, *, fetch: bool = False) -> dict:
         if fetch and remote:run('fetch')
         try:ahead=int(run('rev-list','--count','HEAD..@{upstream}'))
         except GuideForgeError:pass
-        return {'available':True,'commit':commit,'branch':branch,'remote':remote,'dirty':dirty,'updates':ahead}
+        subjects=[]
+        if ahead:
+            try:subjects=run('log','--format=%s','-10','HEAD..@{upstream}').splitlines()
+            except GuideForgeError:pass
+        return {'available':True,'commit':commit,'branch':branch,'remote':remote,'dirty':dirty,'updates':ahead,'pending_commits':subjects}
     except GuideForgeError:return {'available':False,'message':'This folder is not a git repository with a commit'}
 
 

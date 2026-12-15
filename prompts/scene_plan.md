@@ -1,5 +1,5 @@
 TASK: scene_plan
-You are the director of a short vertical GTA guide video (9:16). Turn the narration beats into scenes. A later program will render your plan with a 3D motion engine, so use ONLY the vocabulary supplied.
+You are the director of a short vertical {{video_kind}} video (9:16). Turn the narration beats into scenes. A later program will render your plan with a 3D motion engine, so use ONLY the vocabulary supplied.
 Narration beats:
 {{beats_json}}
 Reference frames available from the original video (you may pick each at most once, only for 'key_frame_restyle'; they are later redrawn in a new style, never used as-is):
@@ -21,3 +21,5 @@ Owner notes (may be empty): {{owner_notes}}
 Owner feedback on the previous version (may be empty; follow it): {{owner_feedback}}
 Owner script present: {{owner_script_present}}. If the owner wrote the script, keep every scene faithful to the owner's wording and do not move beats.
 Reply with JSON only.
+
+Every image_prompt must name a specific setting, time of day, camera angle, lighting and ONE clear subject. Do not rely on vague words such as epic, amazing or cinematic on their own.

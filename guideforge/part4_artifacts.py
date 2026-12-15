@@ -1,5 +1,6 @@
-"""Shared artifact readers, writers and the single structured-draft repair flow."""
+"""Shared artifact readers, writers and bounded structured-draft repair."""
 import json
+import logging
 from pathlib import Path
 from typing import Any, Callable
 from guideforge.core.context import JobContext
@@ -45,25 +46,34 @@ def extracted_frames(understand: dict[str,Any], folder: Path, result: StageResul
     frames=[]
     seen=set()
     for index,moment in enumerate(moments,1):
-        relative=result.files.get(f'key_{index}')
+        aliases=any(key.startswith('source_frame_') for key in result.files)
+        relative=result.files.get('source_frame_'+sanitize_name(moment['id'])) if aliases else result.files.get(f'key_{index}')
         if relative and (folder/relative).is_file() and moment['id'] not in seen:
-            frames.append({key:moment[key] for key in ('id','time_s','description')})
+            frames.append({key:moment[key] for key in ('id','time_s','description')}|{key:moment[key] for key in ('kind','zoom_rank','shot_role','vehicle_visibility','quality_score','map_marker_visible') if key in moment}|{'file':relative,'navigation_selected':moment['id'] in understand.get('map_location',{}).get('reference_moment_ids',[])})
             seen.add(moment['id'])
     return frames
 
 
-def draft_with_repair(ctx: JobContext, task: str, prompt: str, schema: dict[str,Any], validate: Callable[[dict[str,Any]],list[str]]) -> dict[str,Any]:
-    result=ctx.complete(task,prompt,schema=schema)
-    data=result.json
-    problems=validate(data) if isinstance(data,dict) else ['Reply must be a JSON object']
-    if problems:
-        repair=prompt+'\n\nYOUR PREVIOUS DRAFT HAD THESE PROBLEMS:\n'+'\n'.join('- '+problem for problem in problems)+'\nPrevious JSON:\n'+json.dumps(data,ensure_ascii=False)
-        result=ctx.complete(task,repair,schema=schema)
+def draft_with_repair(ctx: JobContext, task: str, prompt: str, schema: dict[str,Any], validate: Callable[[dict[str,Any]],list[str]], *, repair_attempts: int = 1, images: list[Path] | None = None, search: bool = False) -> dict[str,Any]:
+    current_prompt=prompt
+    options: dict[str,Any]={'schema':schema}
+    if images:options['images']=images
+    if search:options['search']=True
+    for attempt in range(repair_attempts+1):
+        result=ctx.complete(task,current_prompt,**options)
         data=result.json
         problems=validate(data) if isinstance(data,dict) else ['Reply must be a JSON object']
-        if problems:
+        if not problems:return data
+        logger=getattr(ctx,'logger',logging.getLogger('guideforge.app'))
+        if attempt==repair_attempts:
+            logger.error('%s still failed validation after %s rewrite calls: %s',task,repair_attempts,'; '.join(problems))
             raise ValidationFailure(problems)
-    return data
+        logger.info('%s validation needs correction; calling Codex for rewrite %s/%s: %s',task,attempt+1,repair_attempts,'; '.join(problems))
+        current_prompt=prompt+'\n\nREWRITE ATTEMPT '+str(attempt+1)+' OF '+str(repair_attempts)+'. Your previous draft failed these checks:\n'+'\n'.join('- '+problem for problem in problems)+'\nPrevious JSON:\n'+json.dumps(data,ensure_ascii=False)
+        if task=='script':
+            current_prompt+='\nRevise the COMPLETE script. Count every spoken word across all beat text fields before returning. Aim for the target rather than the lower edge. If too short, expand the actual source-supported location, approach and interaction steps using the supplied evidence. Do not invent facts, repeat yourself or add generic filler. Preserve the hook and supported claim IDs.'
+            current_prompt+='\nIf narration describes the player, footage or video, rewrite those lines as direct instructions to the viewer. For example, The player opens the door becomes Open the door. Keep the supported action and location; remove the commentary framing. Return the complete corrected JSON, not an explanation or a refusal.'
+    raise ValidationFailure(['No valid draft was returned'])
 
 
 def write_factcheck(folder: Path, raw: dict[str,Any], claims: list[dict[str,Any]], usable: list[dict[str,Any]], dropped: list[dict[str,Any]], warnings: list[str]) -> StageResult:

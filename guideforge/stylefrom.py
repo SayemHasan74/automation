@@ -141,3 +141,81 @@ def stylefrom(source: str, name: str | None = None, *, config: Config | None = N
     finally:
         db.close()
         for handler in logger.handlers[:]:logger.removeHandler(handler);handler.close()
+
+
+def style_from_inputs(name: str,inputs: list[str | Path], *, overwrite: bool = False,config: Config | None = None,root: Path | None = None) -> dict:
+    """Extract a profile from owner screenshots, folders or an existing video input."""
+    import tempfile
+    import shutil
+    import math
+    from guideforge.owner_media import validate_image,IMAGE_EXTENSIONS
+    from guideforge.palette import extract_palette,palette_colors,write_swatch
+    config=config or get_config();root=root or repo_root();images=[];videos=[]
+    if not name or re.fullmatch(r'[A-Za-z0-9_-]+',name) is None or name=='default':raise GuideForgeError('Choose a safe non-default profile name')
+    for value in inputs:
+        path=Path(value).expanduser()
+        if path.is_dir():images.extend(sorted(p for p in path.iterdir() if p.suffix.lower() in IMAGE_EXTENSIONS and p.is_file()))
+        elif path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS:images.append(path)
+        else:videos.append(str(value))
+    if not images and len(videos)==1:
+        target=root/'style/profiles'/name
+        if target.exists() and not overwrite:return {'profile':name,'path':str(target),'changed':False,'differences':{'incoming_video':True,'current_files':sorted(p.name for p in target.iterdir())},'message':'Profile already exists; use --overwrite after reviewing the differences.'}
+        from guideforge.video_frames import extract_video_frames
+        with tempfile.TemporaryDirectory(prefix='guideforge-style-video-') as temporary:
+            folder=Path(temporary);clean,key,kind=normalize_source(videos[0])
+            provider='localfile' if kind=='file' else config.providers.download
+            kwargs={'config':config,'root':root} if provider=='ytdlp' else {'config':config} if provider=='localfile' else {}
+            video=get_provider('download',provider,**kwargs).fetch(clean,folder/'source').video_path
+            frames=extract_video_frames(video,folder/'frames',config=config,count=min(12,config.stylefrom.max_frames))
+            result=style_from_inputs(name,[folder/'frames'/row['file'] for row in frames['frames']],overwrite=overwrite,config=config,root=root)
+            result['warnings']=frames['warnings'];return result
+    if videos:raise GuideForgeError('Use images/folders together, or one video source')
+    if not images or len(images)>12:raise GuideForgeError('Provide one to twelve screenshots')
+    for path in images:validate_image(path,config)
+    target=root/'style/profiles'/name
+    if target.exists() and not overwrite:
+        return {'profile':name,'path':str(target),'changed':False,'differences':{'incoming_images':len(images),'current_files':sorted(p.name for p in target.iterdir())},'message':'Profile already exists. Compare its files and use --overwrite to replace them.'}
+    with tempfile.TemporaryDirectory(prefix='guideforge-style-') as temporary:
+        temp=Path(temporary);prepared=[]
+        for index,path in enumerate(images,1):
+            from PIL import ImageOps
+            with Image.open(path) as opened:
+                image=ImageOps.exif_transpose(opened).convert('RGB');image.thumbnail((1280,1280),Image.Resampling.LANCZOS);out=temp/f'image_{index:02}.jpg';image.save(out,quality=94);prepared.append(out)
+        measured=extract_palette(images);defaults=json.loads((root/'style/visual.json').read_text(encoding='utf-8'));vocab=load_vocab(root)
+        if config.llm.provider=='fake':
+            from guideforge.fixtures import style_extract
+            extracted=style_extract(defaults,vocab);extracted['image_style']={'look':'Match the measured reference palette, lighting, composition and texture.','avoid':'Do not copy characters, logos, brand names or readable text.'}
+        else:
+            data=ensure_data(config,root);db=connect(data/'guideforge.db');migrate(db);logger=setup_logging(data)
+            try:
+                call_cfg=config.model_copy(deep=True);call_cfg.llm.max_images=max(len(prepared),call_cfg.llm.max_images);call_cfg.llm.image_max_side=1280
+                provider=get_provider('llm',call_cfg.llm.provider,config=call_cfg,root=root,quota=Quota(db,call_cfg));style,_=load_style(root/'style');ctx=JobContext('stylefrom-images',temp,call_cfg,style,{'llm':provider},db,logger,root=root)
+                schema=load_schema('style_extract');schema['properties']['image_style']={'type':'object','properties':{'look':{'type':'string'},'avoid':{'type':'string'}},'required':['look','avoid'],'additionalProperties':False};schema['required'].append('image_style')
+                prompt=render_prompt('style_extract',ctx,measurements_json=json.dumps({'palette':measured}),vocab_json=json.dumps(vocab))+'\nReturn image_style look and avoid text that describes the measured appearance, not the source content.'
+                original=ctx.complete
+                ctx.complete=lambda task,prompt,**kwargs:original(task,prompt,images=prepared,**kwargs)
+                extracted=draft_with_repair(ctx,'style_extract',prompt,schema,lambda value:[e.message for e in jsonschema.Draft202012Validator(schema).iter_errors(value)])
+            finally:
+                db.close()
+                for handler in logger.handlers[:]:logger.removeHandler(handler);handler.close()
+        # Save to a temporary profile tree, so --overwrite never deletes unrelated profile files.
+        profile_root=temp/'profile_root';(profile_root/'style').mkdir(parents=True);shutil.copyfile(root/'style/visual.json',profile_root/'style/visual.json');(profile_root/'config').mkdir();shutil.copyfile(root/'config/motion_vocab.json',profile_root/'config/motion_vocab.json')
+        generated=save_profile(extracted,{'palette':measured,'inputs':len(prepared)},root=profile_root,name=name)
+        visual=json.loads((generated/'visual.json').read_text(encoding='utf-8'));visual['colors']=palette_colors(measured,defaults['colors']);visual['image_style']=extracted.get('image_style',defaults.get('image_style',{}));atomic_text(generated/'visual.json',json.dumps(visual,indent=2)+'\n')
+        from guideforge.style_profiles import topic
+        atomic_text(generated/'topic.json',json.dumps(topic(root,'default'),indent=2)+'\n')
+        for filename in ('pronunciation.json','feedback_rules.md'):
+            if (root/'style'/filename).exists():shutil.copyfile(root/'style'/filename,generated/filename)
+        refs=generated/'refs';refs.mkdir();indices=sorted({round(i*(len(prepared)-1)/max(1,min(4,len(prepared))-1)) for i in range(min(4,len(prepared)))}) if len(prepared)>1 else [0]
+        for index,source_index in enumerate(indices,1):shutil.copyfile(prepared[source_index],refs/f'{index:02}.jpg')
+        write_swatch(measured,generated/'palette.png');atomic_text(generated/'style_report.md',(generated/'STYLEFROM_REPORT.md').read_text(encoding='utf-8')+'\nPalette measured in code: '+', '.join(measured)+'\nNo LLM colour choices were used.\n')
+        target.mkdir(parents=True,exist_ok=True)
+        for source in generated.iterdir():
+            if source.is_dir():
+                destination=target/source.name;destination.mkdir(exist_ok=True)
+                if overwrite:
+                    for stale in destination.glob('*'):
+                        if stale.is_file():stale.unlink()
+                for child in source.iterdir():shutil.copyfile(child,destination/child.name)
+            else:shutil.copyfile(source,target/source.name)
+    return {'profile':name,'path':str(target),'report':str(target/'style_report.md'),'palette':measured,'swatch':str(target/'palette.png'),'changed':True,'references':len(indices)}

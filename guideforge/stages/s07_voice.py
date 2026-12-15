@@ -34,7 +34,7 @@ def register(registry: StageRegistry) -> None:
     class VoiceStage(Stage):
         name='voice'
         order=7
-        version='2'
+        version='3'
         reads=['script','scene_plan']
         uses_style=True
         uses_llm=False
@@ -48,7 +48,10 @@ def register(registry: StageRegistry) -> None:
             folder=ctx.stage_dir(self.name);cache=ctx.job_dir.parent.parent/'cache/tts';cache.mkdir(parents=True,exist_ok=True)
             beat_folder=folder/'beats';beat_folder.mkdir(exist_ok=True)
             clips=[];local_words={};methods={};warnings=[];hits=0;files={};used_names=set()
-            for beat in script['beats']:
+            full_text=' '.join(beat['text'].strip() for beat in script['beats'])
+            continuous_beat={'id':'continuous','text':full_text}
+            for part_index,beat in enumerate([continuous_beat],1):
+                ctx.progress(i=part_index,n=1)
                 spoken,expected=expand_pronunciation(beat['text'],ctx.style.get('pronunciation.json',{}))
                 key=cache_key(ctx.config.providers.tts,settings,spoken)
                 audio_path=cache/f'{key}.wav';metadata=cache/f'{key}.json'
@@ -100,7 +103,18 @@ def register(registry: StageRegistry) -> None:
                 used_names.add(name);path=beat_folder/f'{name}.wav';write_wave(path,trimmed,cfg.sample_rate)
                 files[f"beat_{beat['id']}"]=path.relative_to(folder).as_posix()
                 clips.append((beat['id'],trimmed));local_words[beat['id']]=words;methods[beat['id']]=method
-            frames,beats,gaps=concatenate(clips,cfg.sample_rate,cfg.lead_in_ms,cfg.beat_gap_ms,cfg.tail_ms,script['beats'][0]['id'])
+            frames,_,_=concatenate(clips,cfg.sample_rate,cfg.lead_in_ms,0,cfg.tail_ms,'continuous')
+            # Preserve one uninterrupted waveform; derive beat boundaries from aligned words.
+            aligned_words=local_words.pop('continuous');method=methods.pop('continuous')
+            beats=[];gaps={};offset=0
+            for item in script['beats']:
+                count=len(item['text'].split());selected=aligned_words[offset:offset+count]
+                if len(selected)!=count or not selected:raise ValidationFailure(['Could not align continuous narration to script beats'])
+                start=cfg.lead_in_ms+selected[0]['start_ms'];end=cfg.lead_in_ms+selected[-1]['end_ms']
+                beats.append({'id':item['id'],'start_ms':start,'end_ms':end});gaps[item['id']]=0
+                local_words[item['id']]=[{**word,'start_ms':cfg.lead_in_ms+word['start_ms']-start,'end_ms':cfg.lead_in_ms+word['end_ms']-start} for word in selected]
+                methods[item['id']]=method;offset+=count
+            if offset!=len(aligned_words):raise ValidationFailure(['Continuous narration word alignment does not match the script'])
             total=duration_ms(frames,cfg.sample_rate)
             if total>ctx.config.video.max_seconds*1000:
                 raise ValidationFailure([f'video.max_seconds={ctx.config.video.max_seconds} exceeded: narration is {total/1000:.2f}s; shorten the script'])

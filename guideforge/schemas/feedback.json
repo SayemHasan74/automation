@@ -13,7 +13,9 @@
               "scene_plan",
               "scene",
               "voice",
-              "packaging"
+              "packaging",
+              "audio",
+              "visuals"
             ]
           },
           "scene_id": {

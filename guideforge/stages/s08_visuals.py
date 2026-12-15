@@ -20,8 +20,15 @@ from guideforge.visual_utils import build_prompt,cover_crop,gen_size,strength_fo
 
 
 def select_mode(scene: dict,visual: dict,cfg: Any,understand_dir: Path,root: Path) -> tuple[str,Path | None,list[str]]:
-    source=scene["visual"]["source"];active=visual.get("background",{}).get("active","")
-    if active and (scene["layout"]=="text_only" or source=="abstract_background"):
+    from guideforge.car_guide import policy
+    guide=policy({'visual.json':visual})
+    if guide:
+        identity=scene['visual'].get('key_frame_id','')
+        reference=understand_dir/'frames'/f'key_{sanitize_name(identity)}.jpg' if identity else None
+        if not reference or not reference.is_file():raise ImageError('Car-guide scene '+scene['id']+' has no source frame. Random generation is disabled.')
+        return 'restyle',reference,[]
+    source=scene["visual"]["source"];background=visual.get("background",{});active=background.get("file") or background.get("active","")
+    if active and (background.get("mode")=="always" or scene["layout"]=="text_only" or source=="abstract_background"):
         try:
             return "background",background_path(active,root),[]
         except Exception:
@@ -40,8 +47,8 @@ def register(registry: StageRegistry) -> None:
     class VisualsStage(Stage):
         name="visuals"
         order=8
-        version="1"
-        reads=["scene_plan","understand","voice"]
+        version="7"
+        reads=["scene_plan","understand","voice","ingest"]
         uses_style=True
         uses_llm=False
         uses_gpu=True
@@ -53,30 +60,85 @@ def register(registry: StageRegistry) -> None:
             plan=stage_json(ctx,"scene_plan","json")
             voice=ctx.previous("voice").data
             style=ctx.style["visual.json"]
+            from guideforge.car_guide import policy,map_frames,review_image,record_review
+            from guideforge.part4_artifacts import extracted_frames
+            guide=policy(ctx.style)
+            maps=[]
+            if guide:
+                understanding=stage_json(ctx,'understand','json')
+                frames=extracted_frames(understanding,ctx.stage_dir('understand'),ctx.previous('understand'))
+                maps=map_frames(frames,ctx.stage_dir('understand'),guide)
+            frame_lookup={f['id']:f for f in frames} if guide else {}
+            map_ids={f['id'] for f in frames if f.get('kind')=='map'} if guide else set()
+            map_scenes=[s for s in plan['scenes'] if s['visual'].get('key_frame_id') in map_ids]
+            map_sequence_scene=max(map_scenes,key=lambda s:s.get('est_seconds',0))['id'] if map_scenes else None
             format_name=ctx.config.video.formats[0]
             dims=getattr(ctx.config.video,format_name);size=(dims.width,dims.height)
             raw_size=gen_size(format_name,cfg)
             cache=data/"cache/images";cache.mkdir(parents=True,exist_ok=True)
             depth_cache=data/"cache/depth";depth_cache.mkdir(parents=True,exist_ok=True)
-            warnings=[];scenes=[];files={};names=set()
+            from guideforge.owner_media import match_media,media_folder,fit_owner_image
+            assigned,media_warnings=match_media(ctx,plan['scenes'])
+            from guideforge.styles import effective_files
+            style_references=[path for name,path in sorted(effective_files(root/'style',ctx.config.style.active).items()) if name.startswith('refs/')][:2]
+            warnings=list(media_warnings);scenes=[];files={};names=set()
             codex=ctx.config.providers.image=="codex_imagegen"
-            for scene in plan["scenes"]:
+            for image_index,scene in enumerate(plan["scenes"],1):
+                ctx.progress(i=image_index,n=len(plan["scenes"]))
                 identifier=scene["id"]
                 safe=sanitize_name(identifier)
                 if safe in names:
                     raise ImageError(f"Scene path collision: {identifier}")
                 names.add(safe);scene_dir=folder/"scenes"/safe;scene_dir.mkdir(parents=True,exist_ok=True)
                 kind,reference,notices=select_mode(scene,style,cfg,ctx.stage_dir("understand"),root)
-                prompt,negative=build_prompt(scene,style,cfg.source_prompt_prefix,cfg.negative_extra)
+                reference_info=frame_lookup.get(scene['visual'].get('key_frame_id'),{})
+                hero_shot=bool(guide.get('prefer_full_car_hero') and (image_index==1 or reference_info.get('shot_role')=='vehicle_hero'))
+                owner=assigned.get(identifier);fit_info={}
+                if owner:
+                    reference=media_folder(ctx.job_dir)/owner['file'];kind=owner['mode']
+                    if kind=='as_is' and not guide:
+                        fit_info=fit_owner_image(reference,scene_dir/'owner_fitted.png',*size,crop_limit=ctx.config.media.blur_fill_crop_limit)
+                prompt,negative=build_prompt(scene,style,{} if guide else cfg.source_prompt_prefix,"" if guide else cfg.negative_extra)
+                if guide.get('redraw_instructions'):prompt=guide['redraw_instructions']+' '+style['image_style']['look']
+                if hero_shot:prompt+=' '+guide['hero_instructions']
+                elif guide:prompt+=' Show only the actual action/location in the chosen source reference. Do not invent a container opening, trailer or route step that is absent.'
+                notes=ctx.job_dir/'notes.txt'
+                if guide and notes.is_file():prompt+=' OWNER INSTRUCTIONS FOR THIS VIDEO (override reusable defaults where applicable): '+notes.read_text(encoding='utf-8')
+                feedback=ctx.job_dir/'redo/visuals.txt'
+                if feedback.is_file():prompt+=' OWNER FEEDBACK (you must apply this): '+feedback.read_text(encoding='utf-8')
+                repair=ctx.job_dir/'repairs/visuals.json'
+                if repair.is_file():prompt+=' AUTOMATIC REPAIR: '+repair.read_text(encoding='utf-8')
+                source_map=bool(guide and scene['visual'].get('key_frame_id') in map_ids)
+                source_map_files=[];source_map_clip=None
+                if source_map:
+                    selected=maps if len(map_scenes)==1 and identifier==map_sequence_scene else [frame_lookup[scene['visual']['key_frame_id']]]
+                    from guideforge.car_guide import map_views_for_duration
+                    selected=map_views_for_duration(selected,scene['est_seconds'],guide)
+                    for index,row in enumerate(selected):
+                        target=scene_dir/f'map_{index+1:02}.png'
+                        with Image.open(ctx.stage_dir('understand')/row['file']) as opened:opened.save(target,format='PNG')
+                        source_map_files.append(target.relative_to(folder).as_posix())
+                    if len(map_scenes)==1 and identifier==map_sequence_scene:
+                        from guideforge.car_guide import make_map_clip
+                        from guideforge.errors import ToolError
+                        try:clip,clip_warnings=make_map_clip(ctx,identifier,scene_dir,guide)
+                        except (ToolError,ImageError) as exc:
+                            clip=None;clip_warnings=['Map clip unavailable; using the selected real map screenshot(s): '+str(exc)]
+                        notices.extend(clip_warnings)
+                        if clip:source_map_clip=(scene_dir/clip).relative_to(folder).as_posix()
+                if guide and reference:
+                    with Image.open(reference) as opened:
+                        ratio=(dims.width*(1-2*guide['frame_margin_pct']/100))/(dims.height*guide['frame_height_pct']/100) if guide.get('redraw_instructions') else opened.width/opened.height
+                        longest=max(raw_size);raw_size=(round(longest*min(1,ratio)),round(longest*min(1,1/ratio)))
                 seed=None;strength=None;distance=None;attempts=0;fallback=False;cached=False;background_video=None
                 def generate(attempt: int,ref: Path | None) -> tuple[Path,bool,int,float | None]:
                     rerolls_path=ctx.job_dir/'rerolls.json'
                     rerolls=json.loads(rerolls_path.read_text(encoding='utf-8')) if rerolls_path.is_file() else {}
                     attempt+=int(rerolls.get(identifier,0))
-                    number=seed_for(ctx.job_id,identifier,attempt) if cfg.seed_mode=="job_scene" else secrets.randbits(32)
+                    number=seed_for(ctx.job_id,scene['visual'].get('key_frame_id') if guide.get('reuse_matching_frames') else identifier,attempt) if cfg.seed_mode=="job_scene" else secrets.randbits(32)
                     amount=strength_for(scene["visual"]["reference_strength"],attempt,cfg) if ref and not codex else None
-                    variant=f"{scene['visual']['reference_strength']}:{attempt}" if ref and codex else (f"reroll:{attempt}" if attempt else "")
-                    key=image_cache_key(ctx.config.providers.image,cfg.model,prompt,negative,number,raw_size,amount,cfg.steps,ref,variant+hashlib.sha256((root/"prompts/image_gen.md").read_bytes()).hexdigest() if codex else variant)
+                    variant=f"{'redraw' if guide.get('redraw_instructions') else 'preserve'}:{attempt}" if guide and ref else f"{scene['visual']['reference_strength']}:{attempt}" if ref and codex else (f"reroll:{attempt}" if attempt else "")
+                    key=image_cache_key(ctx.config.providers.image,cfg.model,prompt,negative,number,raw_size,amount,cfg.steps,ref,variant+hashlib.sha256((root/"prompts/image_gen.md").read_bytes()).hexdigest() if codex else variant,style_references=style_references)
                     path=cache/f"{key}.png"
                     hit=False
                     if path.is_file():
@@ -88,14 +150,19 @@ def register(registry: StageRegistry) -> None:
                     if not hit:
                         temporary=cache/f"{key}.{uuid4().hex}.tmp.png"
                         try:
-                            ctx.providers["image"].generate(prompt+(f". Create fresh composition variant {attempt} with different framing and lighting." if codex and not ref and attempt else ""),temporary,width=raw_size[0],height=raw_size[1],seed=number,reference=ref,negative=negative,strength=amount,steps=cfg.steps,variant=variant)
+                            ctx.providers["image"].generate(prompt+(f". Create fresh composition variant {attempt} with different framing and lighting." if codex and not ref and attempt else ""),temporary,width=raw_size[0],height=raw_size[1],seed=number,reference=ref,negative=negative,strength=amount,steps=cfg.steps,variant=variant,**({"style_references":style_references} if codex else {}))
                             if is_flat(temporary):
                                 raise ImageError(f"Flat image for scene {identifier}")
                             atomic_bytes(path,temporary.read_bytes())
                         finally:
                             temporary.unlink(missing_ok=True)
                     return path,hit,number,amount
-                if kind=="background":
+                if source_map:
+                    raw=folder/source_map_files[0];kind='source_map'
+                    notices.append('Actual source map views retained without regeneration; no ownership assertion was added.')
+                elif kind=='as_is':
+                    raw=reference if guide else scene_dir/'owner_fitted.png'
+                elif kind=="background":
                     raw=reference
                     if reference.suffix.lower() in VIDEO_EXTENSIONS:
                         from guideforge.media import tool
@@ -105,7 +172,21 @@ def register(registry: StageRegistry) -> None:
                         background_video=reference.relative_to(root/"assets/backgrounds").as_posix()
                 else:
                     accepted=False
-                    if kind=="restyle":
+                    if guide and kind in {'restyle','reference'}:
+                        if not reference:raise ImageError('A car-guide image requires its source reference.')
+                        for attempt in range(guide['review_attempts']):
+                            raw,cached,seed,strength=generate(attempt,reference);attempts+=1
+                            verdict=review_image(ctx,reference,raw,{**guide,'hero_shot':hero_shot});record_review(scene_dir,reference,verdict)
+                            outfit_ok=not guide.get('require_outfit_change') or verdict.get('outfit_changed',False)
+                            hair_ok=not guide.get('require_hairstyle_change') or verdict.get('hairstyle_changed',False)
+                            if verdict['faithful'] and verdict.get('visibly_redrawn',False) and outfit_ok and hair_ok and (not hero_shot or verdict.get('hero_shot_ok',False)):accepted=True;break
+                            if hero_shot and not verdict.get('hero_shot_ok',False):verdict['issues'].append('Hero must show the complete car attractively, not only its rear or exhaust.')
+                            if not verdict.get('visibly_redrawn',False):verdict['issues'].append('The result is too similar to the source; visibly redraw the materials, lighting and clothing without changing the guide location.')
+                            if not outfit_ok:verdict['issues'].append('Change the visible character to a different everyday outfit while preserving the action and location.')
+                            if not hair_ok:verdict['issues'].append('Give the visible character a clearly different natural hairstyle: change the cut, length or arrangement, not just lighting. Preserve the action and location.')
+                            prompt+=' CORRECT THESE ISSUES IN THE NEXT REGENERATION: '+'; '.join(verdict['issues'])
+                        if not accepted:raise ImageError('Scene '+identifier+' changed source details: '+'; '.join(verdict['issues'])+'. No unrelated fallback image was accepted.')
+                    elif kind=="restyle":
                         for attempt in range(cfg.max_restyle_attempts):
                             raw,cached,seed,strength=generate(attempt,reference);attempts+=1
                             distance=hamming(dhash(raw),dhash(reference))
@@ -114,17 +195,25 @@ def register(registry: StageRegistry) -> None:
                         if not accepted:
                             fallback=True;kind="generated"
                             notices.append("Restyle stayed too similar; used text-only generation")
-                    if kind=="generated":
-                        raw,cached,seed,strength=generate(cfg.max_restyle_attempts if fallback else 0,None)
+                    if kind in {"generated","reference"} and not (guide and accepted):
+                        raw,cached,seed,strength=generate(cfg.max_restyle_attempts if fallback else 0,reference if kind=="reference" else None)
                         attempts+=1
                 with Image.open(raw) as opened:
-                    image=cover_crop(opened.convert("RGB"),*size)
-                    if kind!="background" and is_flat(image):
+                    image=opened.convert("RGB") if guide else cover_crop(opened.convert("RGB"),*size)
+                    if kind not in {"background","as_is"} and is_flat(image):
                         raise ImageError(f"Flat final image for scene {identifier}")
                     image.save(scene_dir/"image.png")
-                meta={"scene_id":identifier,"kind":kind,"image":(scene_dir/"image.png").relative_to(folder).as_posix(),"depth":None,"fg":None,"bg":None,"prompt":prompt,"negative":negative,"seed":seed,"model":None if kind=="background" else "codex-default" if codex else cfg.model,"strength":strength,"attempts":attempts,"dhash_distance":distance,"fallback_text_only":fallback,"cached":cached,"background_video":background_video,"warnings":notices}
+                meta={"scene_id":identifier,"kind":kind,"image":(scene_dir/"image.png").relative_to(folder).as_posix(),"depth":None,"fg":None,"bg":None,"prompt":prompt,"negative":negative,"seed":seed,"model":None if kind in {"background","source_map"} else "codex-default" if codex else cfg.model,"strength":strength,"attempts":attempts,"dhash_distance":distance,"fallback_text_only":fallback,"cached":cached,"background_video":background_video,"warnings":notices}
+                if guide:meta.update(source_map_files=source_map_files,source_map_clip=source_map_clip,image_fit='contain' if hero_shot else None,hero_shot=hero_shot,source_reference=scene['visual'].get('key_frame_id'),preserve_aspect=True)
+                if guide and (scene_dir/'fidelity.json').exists():files[f'{identifier}_fidelity']=(scene_dir/'fidelity.json').relative_to(folder).as_posix()
+                for index,path in enumerate(source_map_files):files[f'{identifier}_map_{index+1}']=path
+                if source_map_clip:files[f'{identifier}_map_zoom']=source_map_clip
+                meta.update(owner_media=owner['file'] if owner else None,owner_mode=owner['mode'] if owner else None,**fit_info)
+                if codex:
+                    meta['reference_fallback']=getattr(ctx.providers['image'],'last_metadata',{})
+                    if len(meta['reference_fallback'].get('attempts',[]))>1:notices.append('Technical reference fallback: '+meta['reference_fallback']['fallback'])
                 hint=scene["visual"]["depth_hint"]
-                if kind!="background" and hint not in {"flat","ui_panel"} and cfg.depth:
+                if not guide and kind!="background" and hint not in {"flat","ui_panel"} and cfg.depth:
                     if ctx.config.providers.image=="diffusers_local":
                         from guideforge.providers.image.diffusers_local import release_model
                         release_model()
@@ -155,9 +244,16 @@ def register(registry: StageRegistry) -> None:
                 atomic_text(scene_dir/"meta.json",json.dumps(meta,indent=2,ensure_ascii=False))
                 files[f"{identifier}_meta"]=(scene_dir/"meta.json").relative_to(folder).as_posix()
                 scenes.append(meta)
+                if cached:
+                    from guideforge.activity import emit
+                    emit(ctx.job_id,"image_reused",data={"i":image_index,"n":len(plan["scenes"])})
                 ctx.report_progress(f"Visual {identifier}: {kind}; cached={cached}")
             mood=plan["music_mood"]
-            music=music_choice(mood,ctx.job_id,ctx.config.music.volume_db,root) if ctx.config.music.enabled else None
+            from guideforge.music import select_music
+            overrides=ctx.job_dir/'job_overrides.json';job_options=json.loads(overrides.read_text(encoding='utf-8')) if overrides.exists() else {}
+            audio_file=ctx.job_dir/'audio_override.json';audio_options=json.loads(audio_file.read_text(encoding='utf-8')) if audio_file.exists() else {}
+            music,music_warnings=select_music(ctx.job_id,mood,sum(s.get('camera',{}).get('intensity',.5) for s in plan['scenes'])/max(1,len(plan['scenes'])),ctx.config,root,ctx.db,override=job_options.get('music'),reroll=audio_options.get('music_reroll',0))
+            warnings.extend(music_warnings)
             if ctx.config.music.enabled and mood!="none" and not music:
                 warnings.append(f"No music file for mood {mood}")
             effects=[]
@@ -171,6 +267,16 @@ def register(registry: StageRegistry) -> None:
                             warnings.append(f"{scene['id']}: missing SFX {scene['sfx']}")
             output={"scenes":scenes,"music":music,"sfx":effects,"format":format_name,"size":list(size)}
             atomic_text(folder/"visuals.json",json.dumps(output,indent=2,ensure_ascii=False))
+            if guide:
+                from guideforge.db.repo import get_job
+                job=get_job(ctx.db,ctx.job_id)
+                source=job['source_url']
+                media={'source':source,'reuse_rights':guide.get('reuse_rights','Not confirmed'),'items':[{'scene':row['scene_id'],'generated':row['kind'] not in {'source_map','as_is','background'},'reference':row.get('source_reference'),'source_map_views':row.get('source_map_files',[]),'source_map_zoom':row.get('source_map_clip')} for row in scenes]}
+                atomic_text(folder/'media_sources.json',json.dumps(media,indent=2,ensure_ascii=False)+'\n')
+                lines=['# Media sources and reuse','',f'Source reference: {source}',f'Reuse rights: {media["reuse_rights"]}','Generated imagery is not a guarantee of copyright clearance or monetization.','']
+                lines += [f'- {row["scene"]}: '+('AI-generated source-based illustration' if row['generated'] else 'source map material or explicitly supplied asset') for row in media['items']]
+                atomic_text(folder/'media_sources.md','\n'.join(lines)+'\n')
+                files.update(media_sources='media_sources.json',media_disclosure='media_sources.md')
             rows=["# Visuals","",f"Narration length for music: {voice['duration_ms']/1000:.3f} seconds","","| Scene | Kind | Prompt | Strength | Distance | Depth/layers | Warnings |","| --- | --- | --- | --- | --- | --- | --- |"]
             for scene in scenes:
                 values=[scene["scene_id"],scene["kind"],scene["prompt"][:60],str(scene["strength"]),str(scene["dhash_distance"]),f"{'yes' if scene['depth'] else 'no'}/{'yes' if scene['fg'] else 'no'}","; ".join(scene["warnings"])]

@@ -24,3 +24,15 @@ Remember a lasting preference with `python run.py remember "Keep hooks under 10 
 Use `python run.py stylefrom short.mp4 --name tryout` or give it a URL. The app measures only the configured initial segment, sends contact sheets and measurements to style extraction, and creates a unique new profile. It does not alter root style files or copy fonts. Read `STYLEFROM_REPORT.md` for measurements and effects that the current motion library cannot express, then use `python run.py make URL --style tryout`. Temporary analysis source media is ignored and removed by the normal age-based cleanup command. To run all editing services offline, create the job with the fake configuration providers (the `--dry-run` make flag itself applies only to that execution).
 
 The Telegram bot in Part 10 calls these same plain Python functions; no bot or automatic publishing is implemented here.
+
+## Part 11: verify the change
+
+`python run.py redo JOB --feedback "make the voice slower" --explain` prints the classifier's choice, keyword cross-check and reason before work starts. `redo JOB script --feedback TEXT` selects a stage directly. `jobs diff JOB script 1 2` compares finished versions.
+
+Hook, wording, length and tone target script; voice, speed and pitch target speech settings. Music, sound, volume and SFX target the audio mix. Images, backgrounds, colors and style target visuals. On-screen text, subtitles and fonts target scene-plan text. Titles, descriptions, keywords, hashtags and a platform's post caption target packaging. Several matches can select several targets. Vague feedback defaults to script and openly says that it guessed.
+
+One invalidation function clears affected pins and approval, then marks the first affected stage and every later stage for a new version. Old versions are kept. Normal resume uses primary content hashes, not version numbers, file locations or timestamps; identical useful content can be reused. Redo is an explicit request to rebuild the affected stages even when their inputs match.
+
+Feedback is included in the input hash and an OWNER FEEDBACK block in the model prompt. Voice and audio adjustments are code-only: rate steps of 8 percent, pitch steps of 2 Hz, and gain steps of 3 dB. Their limits are editable in config. A script must change by more than five percent of normalized text; a real model gets one repair attempt when it does not.
+
+Every completed comparison writes `changes.json` and `changes.md` alongside the new version. Reports show before and after values for the script, plan, voice, pictures, audio, render and posts. Telegram sends short before/after items from the same report. If nothing useful changed, the tool says “Nothing changed because…” and suggests rephrasing or selecting a scene or stage. A successful process exit alone is not treated as evidence of a successful edit.

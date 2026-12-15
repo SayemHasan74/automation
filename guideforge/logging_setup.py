@@ -17,7 +17,7 @@ class SecretFilter(logging.Filter):
         return True
 
 def setup_logging(data_dir: Path, job_dir: Path | None = None) -> logging.Logger:
-    logger = logging.getLogger("guideforge." + (job_dir.name if job_dir else "app"))
+    logger = logging.Logger("guideforge." + (job_dir.name if job_dir else "app"))
     logger.setLevel(logging.INFO)
     logger.propagate = False
     for handler in logger.handlers[:]:
@@ -27,6 +27,11 @@ def setup_logging(data_dir: Path, job_dir: Path | None = None) -> logging.Logger
     handlers: list[logging.Handler] = [RotatingFileHandler(data_dir / "logs/guideforge.log", maxBytes=5*1024*1024, backupCount=4, encoding="utf-8"), RichHandler(markup=False)]
     if job_dir:
         handlers.append(logging.FileHandler(job_dir / "job.log", encoding="utf-8"))
+    from guideforge.terminal import TerminalHandler
+    from guideforge.activity import current
+    runtime=current();cfg=runtime.config if runtime else None
+    handlers.append(TerminalHandler(data_dir/"logs/app.log",cfg))
+    if job_dir:handlers.append(TerminalHandler(job_dir/"terminal.log",cfg))
     for handler in handlers:
         handler.addFilter(SecretFilter())
         handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))

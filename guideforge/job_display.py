@@ -15,6 +15,12 @@ def show_job(db: sqlite3.Connection, job_id: str, data_dir: Path, console: Conso
     if job['error']:
         console.print(job['error'])
     folder=data_dir/'jobs'/job_id
+    snapshot=folder/'job.json'
+    if snapshot.exists():
+        meta=json.loads(snapshot.read_text(encoding='utf-8'));choice=meta.get('style_choice',{})
+        console.print('Style: '+choice.get('name',job['style_name'])+' — '+choice.get('reason','Saved profile'))
+        if meta.get('overrides'):console.print('Job choices: '+json.dumps(meta['overrides'],ensure_ascii=False))
+        for warning in meta.get('warnings',[]):console.print('Warning: '+warning)
     found=False
     for stage in get_stages():
         if stage_name and stage.name!=stage_name:

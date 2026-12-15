@@ -36,9 +36,16 @@ class DownloadLogger:
     def __init__(self, logger: logging.Logger) -> None:
         self.logger=logger
     def debug(self, message: str) -> None:
+        from guideforge.terminal import tool_line
+        tool_line("yt-dlp:out",message)
         if not message.startswith("[debug]"):
             self.logger.info("%s",redact(message))
     def warning(self, message: str) -> None:
+        from guideforge.terminal import tool_line
+        tool_line("yt-dlp:err",message)
+        from guideforge.activity import current,emit
+        runtime=current()
+        if runtime:emit(runtime.job_id,'warning',message=message,level='warning')
         self.logger.warning("%s",redact(message))
     def error(self, message: str) -> None:
         # The mapped exception gives the user a safe, actionable error.
@@ -69,7 +76,12 @@ class YtdlpDownloader:
             if (info.get("duration") or 0)>cfg.max_duration_sec:
                 return f"Source exceeds download.max_duration_sec={cfg.max_duration_sec}"
             return None
+        def progress_hook(update: dict) -> None:
+            from guideforge.activity import progress
+            total=update.get('total_bytes') or update.get('total_bytes_estimate')
+            if total:progress(percent=min(100,100*update.get('downloaded_bytes',0)/total))
         options: dict[str,Any]={"format":cfg.format,"noplaylist":True,"retries":cfg.retries,"socket_timeout":cfg.socket_timeout_sec,"merge_output_format":"mp4","outtmpl":str(dest_dir/"source.%(ext)s"),"writeinfojson":False,"quiet":True,"no_warnings":False,"logger":DownloadLogger(self.logger),"max_filesize":cfg.max_filesize_mb*1024*1024,"ffmpeg_location":str(Path(ffmpeg).parent),"match_filter":reject}
+        options["progress_hooks"]=[progress_hook]
         if cfg.cookies_file:
             options["cookiefile"]=str(self.root/Path(cfg.cookies_file).expanduser())
         elif cfg.cookies_from_browser:

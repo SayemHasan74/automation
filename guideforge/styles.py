@@ -23,9 +23,11 @@ def effective_files(style_dir: Path, name: str = 'default') -> dict[str,Path]:
     profile=profile_folder(style_dir,name)
     def files(folder: Path) -> dict[str,Path]:
         result={}
-        for relative in ('style_guide.md','visual.json','voice.json','feedback_rules.md','pronunciation.json'):
+        for relative in ('style_guide.md','visual.json','voice.json','feedback_rules.md','pronunciation.json','topic.json'):
             path=folder/relative
             if path.is_file(): result[relative]=path
+        refs=folder/'refs'
+        if refs.is_dir():result.update({p.relative_to(folder).as_posix():p for p in sorted(refs.iterdir()) if p.is_file() and p.suffix.lower() in {'.jpg','.png','.webp','.jpeg'}})
         examples=folder/'examples'
         if examples.is_dir():
             result.update({p.relative_to(folder).as_posix():p for p in examples.rglob('*') if p.is_file() and not p.is_symlink()})

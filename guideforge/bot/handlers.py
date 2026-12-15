@@ -34,6 +34,7 @@ class BotContext:
     pending_public: tuple[str,list[dict]] | None = None
     approval_targets: dict[str,list[dict]] = field(default_factory=dict)
     rules: dict[str,str] = field(default_factory=dict)
+    service: Any = None
 
 @contextmanager
 def database(ctx: BotContext) -> Iterator[Any]:
@@ -67,28 +68,13 @@ def save_idea(ctx: BotContext,source: str,note: str = '') -> int | None:
 
 
 def make(ctx: BotContext,value: str,notes: str = '') -> str:
-    idea=None
-    if value.isdigit():
-        with database(ctx) as db:
-            row=db.execute('SELECT * FROM ideas WHERE id=?',(int(value),)).fetchone()
-            if row is None:raise GuideForgeError('No idea with that number')
-            idea=row['id'];value=row['url'];notes='\n'.join(filter(None,[row['note'],notes]))
-    job=create_job(value,config=ctx.config,root=ctx.root,idea_id=idea,notes=notes)
-    ctx.messenger.send_text('Queued job '+job);return job
+    from guideforge.service import for_bot
+    job=for_bot(ctx).make_source(value,notes)['id'];ctx.messenger.send_text('Queued job '+job);return job
 
 
 def go(ctx: BotContext) -> str:
-    with database(ctx) as db:
-        draft=drafts.get_draft(db)
-        if not draft:raise GuideForgeError('Start a draft with /new first')
-    script_file=None
-    if draft['script']:
-        script_file=ensure_data(ctx.config,ctx.root)/'uploads'/f'draft-{uuid4().hex}.txt';atomic_text(script_file,draft['script'])
-    try:job=create_job(draft['source'] or None,config=ctx.config,root=ctx.root,notes=draft['notes'],script_file=script_file,style=draft['style'] or None,model_overrides={'default':draft['model_override']} if draft['model_override'] else {})
-    finally:
-        if script_file:script_file.unlink(missing_ok=True)
-    with database(ctx) as db:drafts.drop(db)
-    ctx.messenger.send_text('Queued job '+job);return job
+    from guideforge.service import for_bot
+    job=for_bot(ctx).go_draft()['id'];ctx.messenger.send_text('Queued job '+job);return job
 
 
 def review_job(ctx: BotContext,job: str) -> None:
@@ -128,8 +114,10 @@ def versions(ctx: BotContext,job: str) -> None:
 
 
 def redo_feedback(ctx: BotContext,job: str,text: str) -> None:
-    from guideforge.redo import apply_feedback
-    result=apply_feedback(job,text,'telegram',config=ctx.config,root=ctx.root,through='packaging');ctx.messenger.send_text(result['summary'])
+    from guideforge.service import for_bot
+    result=for_bot(ctx).redo_feedback(job,text,'telegram');ctx.messenger.send_text(result['summary'])
+    for change in result.get('changes',{}).values():
+        if change['changed']:ctx.messenger.send_text('Changes: '+change['stage']+'\n'+'\n'.join(f"{item['item']}: {str(item['before'])[:100]} → {str(item['after'])[:100]}" for item in change['items'][:4]))
     if not result['error']:
         review_job(ctx,job)
         for rule in result['suggested_rules']:
@@ -155,7 +143,8 @@ def confirm_approval(ctx: BotContext,job: str) -> None:
 def publish(ctx: BotContext,job: str,targets: list[dict]) -> None:
     from guideforge.publishing import publish_job
     def execute() -> None:
-        publish_job(job,targets,config=ctx.config,root=ctx.root)
+        from guideforge.service import for_bot
+        for_bot(ctx).publish_now(job,targets,confirm_text='YES')
         with database(ctx) as db:
             for row in db.execute('SELECT platform,status,url,notes FROM posts WHERE job_id=?',(job,)):ctx.messenger.send_text(f"{row['platform']}: {row['status']} {row['url'] or ''}\n{row['notes'] or ''}")
     action(ctx,execute)
@@ -182,6 +171,7 @@ def handle_callback(ctx: BotContext,user: int,data: str) -> None:
         elif command=='confirm':confirm_approval(ctx,value)
         elif command=='redo':ctx.pending_redo=value;ctx.messenger.send_text('Send the feedback for this video. /cancelredo aborts.')
         elif command=='cancel':
+            if ctx.service:ctx.service.job_action(value,'cancel');ctx.messenger.send_text('Job cancelled.');return
             with database(ctx) as db:set_status(db,value,'cancelled')
             ctx.messenger.send_text('Job cancelled.')
         elif command=='retry':
@@ -195,7 +185,11 @@ def handle_callback(ctx: BotContext,user: int,data: str) -> None:
         elif command=='model':
             from guideforge.models import update_local
             choices=ctx.config.llm.model_choices;index=int(value);name=choices[index];update_local(ctx.config,task='default',name=name,root=ctx.root);ctx.messenger.send_text('Default model updated.')
+        elif command=='style':style(ctx,value)
         elif command=='bg':
+            from guideforge.draft_inputs import draft_override
+            with database(ctx) as db:
+                if drafts.get_draft(db):draft_override(db,bg=value);ctx.messenger.send_text('Draft background set.');return
             from guideforge.assets import set_background
             set_background(value,root=ctx.root);ctx.messenger.send_text('Background updated.')
         elif command=='update':perform_update(ctx)
@@ -235,6 +229,8 @@ def handle_text(ctx: BotContext,user: int,text: str) -> None:
 
 def _handle_text(ctx: BotContext,text: str) -> None:
     command,_,argument=text.partition(' ');command=command.split('@')[0]
+    from guideforge.bot.part11 import command as part11_command
+    if part11_command(ctx,command,argument):return
     if command=='/cancelredo':ctx.pending_redo=None;ctx.messenger.send_text('Redo cancelled.');return
     if ctx.pending_public:
         job,targets=ctx.pending_public;ctx.pending_public=None
@@ -269,7 +265,8 @@ def _handle_text(ctx: BotContext,text: str) -> None:
         ctx.messenger.send_text('Draft discarded.')
     elif command=='/go':go(ctx)
     elif command in {'/pause','/resume'}:
-        if ctx.runner:ctx.runner.paused=command=='/pause'
+        from guideforge.service import for_bot
+        for_bot(ctx).queue_action('pause' if command=='/pause' else 'resume')
         ctx.messenger.send_text('Queue paused.' if command=='/pause' else 'Queue resumed.')
     elif command=='/stop':
         if ctx.runner:ctx.runner.cancel()
@@ -286,6 +283,7 @@ def _handle_text(ctx: BotContext,text: str) -> None:
         job,_,feedback=argument.partition(' ')
         if not feedback:raise GuideForgeError('Use /redo JOB your feedback')
         action(ctx,lambda:redo_feedback(ctx,job,feedback))
+    elif command=='/dashboard':ctx.messenger.send_text(f'http://{ctx.config.dashboard.host}:{ctx.config.dashboard.port}/live — '+('token required for other devices; find it in .env' if ctx.config.dashboard.host not in {'127.0.0.1','localhost','::1'} else 'local computer only'))
     elif command=='/models':models(ctx,argument)
     elif command=='/style':style(ctx,argument)
     elif command=='/stylefrom':
@@ -341,6 +339,9 @@ def status(ctx: BotContext,command: str) -> None:
     limits={'video':ctx.config.limits.max_videos_per_day,'llm_call':ctx.config.limits.max_llm_calls_per_day,'image_call':ctx.config.limits.max_images_per_day,'upload':ctx.config.limits.max_uploads_per_day}
     text='\n'.join(f'{kind}: {usage.get(kind,0)}/{limit}' for kind,limit in limits.items())
     if command=='/status':text=f"Current: {ctx.runner.current if ctx.runner else 'none'}; step: {ctx.runner.step if ctx.runner else '-'}\nQueue: {len(queued)}\nFree disk: {shutil.disk_usage(ensure_data(ctx.config,ctx.root)).free/1024**3:.1f} GB\n"+text
+    if command=='/status' and ctx.runner and ctx.runner.current:
+        from guideforge.activity import latest
+        text+='\n'+'\n'.join(r['message'] for r in latest(ctx.runner.current,config=ctx.config,root=ctx.root,limit=5))
     ctx.messenger.send_text(text)
 
 
@@ -355,10 +356,12 @@ def models(ctx: BotContext,argument: str) -> None:
 def style(ctx: BotContext,argument: str) -> None:
     from guideforge.styles import profile_names,profile_folder
     from guideforge.settings import set_local
-    if not argument:ctx.messenger.send_text('Styles: '+', '.join(profile_names(ctx.root/'style')));return
+    if not argument:
+        from guideforge.style_profiles import profiles
+        ctx.messenger.ask_buttons('Choose a style for your open draft',[[ (row['name']+' · '+row['video_kind'],'style:'+row['name']) ] for row in profiles(ctx.root)]+[[('Auto','style:auto')]]);return
     if argument.startswith('default '):
-        name=argument[8:].strip();profile_folder(ctx.root/'style',name);set_local({'style':{'active':name}},root=ctx.root);ctx.messenger.send_text('Default style saved for new jobs.');return
-    profile_folder(ctx.root/'style',argument)
+        name=argument[8:].strip();profile_folder(ctx.root/'style',name);set_local({'style':{'active':name,'default_profile':name}},root=ctx.root);ctx.messenger.send_text('Default style saved for new jobs.');return
+    if argument!='auto':profile_folder(ctx.root/'style',argument)
     with database(ctx) as db:drafts.set_fields(db,style=argument)
     ctx.messenger.send_text('Draft style set.')
 
@@ -375,7 +378,14 @@ def source_command(ctx: BotContext,command: str,argument: str) -> None:
     from guideforge.discovery import sources,edit_sources
     kind='searches' if command=='/search' else 'profiles'
     if argument:
-        operation,_,value=argument.partition(' ');edit_sources(kind,operation,value,root=ctx.root)
+        operation,_,value=argument.partition(' ')
+        from guideforge.discovery import set_source_style
+        if operation=='style':
+            index,name=value.split(' ',1);set_source_style(kind,int(index),name,root=ctx.root)
+        else:
+            from guideforge.styles import profile_names
+            words=value.rsplit(' ',1);chosen=words[-1] if len(words)==2 and words[-1] in [*profile_names(ctx.root/'style'),'auto'] else 'auto'
+            edit_sources(kind,operation,words[0] if chosen!='auto' or (len(words)==2 and words[-1]=='auto') else value,style=chosen,root=ctx.root)
     data=sources(ctx.root)
     ctx.messenger.send_text('\n'.join(f'{key}:\n'+'\n'.join(f'{i}. {item}' for i,item in enumerate(values,1)) for key,values in data.items()))
 
@@ -403,6 +413,8 @@ def handle_upload(ctx: BotContext,user: int,path: Path,caption: str = '', *, ori
     if not authorized(ctx,user):return
     try:
         if path.stat().st_size>ctx.config.bot.max_upload_mb*1024*1024:raise GuideForgeError('File too large for Telegram bot download. Send a link or run the make command on the computer instead.')
+        from guideforge.bot.part11 import uploaded
+        if uploaded(ctx,[path],caption):return
         command,_,name=caption.partition(' ')
         from guideforge.assets import add_background,add_music,add_sfx,add_font
         if command in {'/bgadd','/musicadd','/sfxadd','/fontadd'}:

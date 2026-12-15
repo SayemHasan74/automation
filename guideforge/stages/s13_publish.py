@@ -35,12 +35,20 @@ def register(registry: StageRegistry) -> None:
                     if mode!='export':Quota(ctx.db,ctx.config).check_and_increment('upload')
                     provider=get_provider('publish','export',export_dir=ctx.job_dir.parent.parent/'exports'/ctx.job_id) if mode=='export' else get_provider('publish',platform,config=ctx.config,root=ctx.root,progress=ctx.report_progress)
                     result=provider.publish(PostPackage(**packages[platform]),video,cover,mode)
+                    if mode=='export' and ctx.previous('packaging').files.get('media_disclosure'):
+                        source=ctx.stage_dir('packaging')/ctx.previous('packaging').files['media_disclosure']
+                        atomic_text(ctx.job_dir.parent.parent/'exports'/ctx.job_id/platform/'media_sources.md',source.read_text(encoding='utf-8'))
                     row={'platform':platform,'mode':mode,'external_id':result.external_id,'url':result.url,'status':'ok' if result.status not in {'failed','error'} else 'failed','notes':result.notes}
                 except Exception as exc:
                     ctx.logger.exception('Publishing failed for %s',platform)
                     row={'platform':platform,'mode':mode,'external_id':'','url':'','status':'failed','notes':str(redact(str(exc)))}
                 with ctx.db:ctx.db.execute('INSERT INTO posts(job_id,platform,mode,external_id,url,status,created_at,notes) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(job_id,platform,mode) DO UPDATE SET external_id=excluded.external_id,url=excluded.url,status=excluded.status,notes=excluded.notes',(ctx.job_id,platform,mode,row['external_id'],row['url'],row['status'],now(),row['notes']))
                 posts.append(row)
+                from guideforge.activity import emit
+                emit(ctx.job_id,"published",level="success" if row["status"]=="ok" else "error",data={"platform":platform,"result":row["status"]})
+            from guideforge.topics import record_topic
+            for raw in packages.values():
+                if raw['title']:record_topic(ctx.db,raw['title'],'post:'+ctx.job_id,get_job(ctx.db,ctx.job_id)['source_url'])
             data={'posts':posts,'success_count':sum(row['status']=='ok' for row in posts)}
             atomic_text(ctx.stage_dir('publish')/'publish.json',json.dumps(data,indent=2,ensure_ascii=False))
             return StageResult(data=data,files={'json':'publish.json'})

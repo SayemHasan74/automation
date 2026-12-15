@@ -75,6 +75,9 @@ class FasterWhisperTranscriber:
         output: list[Segment]=[]
         words: list[Word]=[]
         for segment in segments:
+            from guideforge.activity import progress
+            total=getattr(info,'duration',0)
+            if total:progress(percent=min(100,100*segment.end/total))
             output.append(Segment(round(segment.start*1000),round(segment.end*1000),segment.text.strip()))
             words.extend(Word(w.word.strip(),round(w.start*1000),round(w.end*1000)) for w in (segment.words or []) if w.word.strip())
         return Transcript(output,words,info.language,info.language_probability)

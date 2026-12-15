@@ -1,0 +1,21 @@
+:root {
+  --bg: #0d0e11;
+  --tx: #f2f1ea;
+  --mu: #8c9099;
+  --ln: #23262d;
+  --ln2: #323640;
+  --ac: #c8ff3e;
+  --ok: #5cd6ff;
+  --wa: #ffb938;
+  --er: #ff5a5f;
+  --pu: #b79cff;
+  --pl: #14161b;
+  --pl2: #1b1e25;
+  --card: var(--pl);
+  --c2: var(--pl2);
+  --bd: var(--ln);
+  --mono: "Cascadia Mono", Consolas, "SF Mono", monospace;
+  --disp: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 15px
+}

@@ -205,7 +205,7 @@ def test_edge_adapter_without_network(workspace: Any,monkeypatch: Any) -> None:
     assert not list(root.glob('edge_*'))
 
 
-def test_beat_cache_and_single_edit(workspace: Any,monkeypatch: Any) -> None:
+def test_continuous_cache_and_single_edit(workspace: Any,monkeypatch: Any) -> None:
     root,cfg=workspace;calls=[]
     original=FakeTTS.synthesize
     def synth(self: Any,text: str,*args: Any,**kwargs: Any) -> Any:
@@ -213,16 +213,16 @@ def test_beat_cache_and_single_edit(workspace: Any,monkeypatch: Any) -> None:
     monkeypatch.setattr(FakeTTS,'synthesize',synth)
     job=create_job('https://example.test/cached-beats',config=cfg,root=root)
     run_job(job,config=cfg,root=root)
-    assert len(calls)==5
+    assert len(calls)==1
     add_notes(job,'new owner note',config=cfg,root=root)
     run_job(job,config=cfg,root=root,up_to='voice')
     folder=root/'data/jobs'/job
-    assert len(calls)==5 and json.loads((folder/'07_voice/v2/voice.json').read_text(encoding='utf-8'))['cache_hits']==5
+    assert len(calls)==1 and not (folder/'07_voice/v2').exists()  # unchanged script/plan bytes reuse the voice stage
     path=folder/'05_script/v2/script.json';script=json.loads(path.read_text(encoding='utf-8'))
     script['beats'][0]['text']=script['beats'][0]['text'].replace('Cut','Stop')
     path.write_text(json.dumps(script),encoding='utf-8')
     run_job(job,config=cfg,root=root,from_stage='voice',up_to='voice')
-    assert len(calls)==6
+    assert len(calls)==2
 
 
 @pytest.mark.parametrize('fallback,expected_method',[(True,'whisper'),(False,'estimated')])
@@ -269,17 +269,17 @@ def test_short_script_only_flow_and_missing_owner(workspace: Any) -> None:
     with pytest.raises(GuideForgeError,match='needs --script-file'):run_job(job,config=cfg,root=root)
 
 
-def test_voice_transient_retry_reuses_completed_beat(workspace: Any,monkeypatch: Any) -> None:
+def test_continuous_voice_transient_retry(workspace: Any,monkeypatch: Any) -> None:
     root,cfg=workspace;calls=[];original=FakeTTS.synthesize
     def synth(self: Any,text: str,*args: Any,**kwargs: Any) -> Any:
         calls.append(text)
-        if len(calls)==2:raise TransientError('temporary speech network failure')
+        if len(calls)==1:raise TransientError('temporary speech network failure')
         return original(self,text,*args,**kwargs)
     monkeypatch.setattr(FakeTTS,'synthesize',synth)
     job=create_job('https://example.test/tts-retry',config=cfg,root=root)
     assert run_job(job,config=cfg,root=root,up_to='voice')=='queued'
     voice=json.loads((root/'data/jobs'/job/'07_voice/v1/voice.json').read_text(encoding='utf-8'))
-    assert len(calls)==6 and voice['cache_hits']==1
+    assert len(calls)==2 and voice['cache_hits']==0
 
 
 def test_voice_listing_filters_and_offline(workspace: Any,monkeypatch: Any) -> None:

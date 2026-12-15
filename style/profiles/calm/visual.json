@@ -2,7 +2,9 @@
   "name": "default",
   "background": {
     "active": "",
-    "fit": "cover"
+    "fit": "cover",
+    "file": "",
+    "mode": "fallback"
   },
   "fonts": {
     "heading": "",
@@ -44,5 +46,13 @@
   "image_style": {
     "look": "clean stylized 3D-render look, bold colors, soft cinematic lighting, shallow depth of field",
     "avoid": "real logos, watermarks, readable text inside the image, exact copies of game screenshots"
-  }
+  },
+  "image_avoid": [
+    "generic stock-photo look",
+    "plastic skin",
+    "random text or logos",
+    "extra fingers",
+    "over-smoothed 3D render",
+    "watermarks"
+  ]
 }

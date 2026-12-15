@@ -9,6 +9,7 @@ from guideforge.paths import repo_root
 
 @pytest.fixture(autouse=True)
 def no_network_or_tools(monkeypatch: Any, request: Any) -> Any:
+    if request.node.get_closest_marker('browser'):return  # Explicit loopback-only fake-server integration.
     def forbidden(*args, **kwargs) -> Any:
         raise AssertionError("Tests cannot launch real tools or use the network")
     import subprocess
@@ -46,6 +47,8 @@ def workspace(tmp_path: Any, monkeypatch: Any) -> Any:
     (tmp_path/'assets/fonts').mkdir(parents=True,exist_ok=True)
     for font in (repo_root()/'assets/fonts').glob('default_*.woff'):
         shutil.copyfile(font,tmp_path/'assets/fonts'/font.name)
+    import json
+    visual=tmp_path/'style/visual.json';content=json.loads(visual.read_text(encoding='utf-8'));content['background'].update(active='',file='',mode='fallback');visual.write_text(json.dumps(content),encoding='utf-8')
     config = dry_config(load_config(tmp_path))
     config.limits.max_videos_per_day = 100
     config.limits.max_llm_calls_per_day = 1000

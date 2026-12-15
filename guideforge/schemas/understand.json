@@ -105,6 +105,55 @@
           },
           "needs_screenshot": {
             "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "gameplay",
+              "map"
+            ],
+            "type": "string"
+          },
+          "zoom_rank": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "source_bounds": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "shot_role": {
+            "type": "string",
+            "enum": [
+              "vehicle_hero",
+              "location",
+              "interaction",
+              "map"
+            ]
+          },
+          "vehicle_visibility": {
+            "type": "string",
+            "enum": [
+              "full_three_quarter",
+              "full_side",
+              "rear_only",
+              "partial",
+              "none"
+            ]
+          },
+          "quality_score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "map_marker_visible": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -136,6 +185,116 @@
           "none"
         ]
       }
+    },
+    "vehicle_identity": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "in_game",
+            "inspiration",
+            "source_label",
+            "unknown"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "enum": [
+            "spoken",
+            "on_screen",
+            "mixed",
+            "none",
+            "visual_research"
+          ]
+        },
+        "evidence_text": {
+          "type": "string"
+        },
+        "real_life_name": {
+          "type": "string"
+        },
+        "gta_name": {
+          "type": "string"
+        },
+        "game_name": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "source_urls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "evidence",
+        "evidence_text",
+        "real_life_name",
+        "gta_name",
+        "game_name",
+        "confidence",
+        "source_urls"
+      ],
+      "additionalProperties": false
+    },
+    "map_location": {
+      "type": "object",
+      "properties": {
+        "area_name": {
+          "type": "string"
+        },
+        "evidence_text": {
+          "type": "string"
+        },
+        "landmarks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference_moment_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "navigable": {
+          "type": "boolean"
+        },
+        "source_bounds": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "area_name",
+        "evidence_text",
+        "landmarks",
+        "reference_moment_ids",
+        "navigable",
+        "source_bounds"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

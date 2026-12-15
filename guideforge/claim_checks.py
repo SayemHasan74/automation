@@ -38,6 +38,7 @@ def cancellation_reason(understand: dict[str,Any], usable_count: int, config: Co
     for flag in understand['risk_flags']:
         if flag in {'mod_or_cheat_tool','real_world_harm','explicit_content'}:
             return 'Blocked by risk flag: '+flag
-    if not owner_script_present and usable_count<config.factcheck.min_usable_claims:
-        return f'Not enough verified tips ({usable_count} usable, need {config.factcheck.min_usable_claims})'
+    minimum=config.factcheck.min_usable_claims_by_style.get(config.style.active,config.factcheck.min_usable_claims)
+    if not owner_script_present and usable_count<minimum:
+        return f'Not enough verified tips ({usable_count} usable, need {minimum})'
     return None

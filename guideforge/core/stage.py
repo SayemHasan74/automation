@@ -13,6 +13,7 @@ class StageResult:
 
     patched: bool = False
     note: str = ""
+    contract_version: str = ""
 
 class Stage(ABC):
     name: str

@@ -189,3 +189,175 @@
 - Backup intentionally excludes .env, OAuth credentials, style and assets as requested. Since this supplied folder has no Git repository/remote, connecting it to GitHub is an owner prerequisite for update workflows and versioning style/assets.
 - Queue creation uses a short independent create.lock, while run.lock remains exclusive for pipeline execution. Otherwise a phone /make would time out while another video was rendering. Initial owner inputs are written before the queued database row becomes visible, preventing a worker from starting a half-created draft job.
 - Confirmed updates pause new bot work and hold run.lock through the update script. This closes the race where an idle queue could start rendering after the initial update check but while dependencies were being replaced; a failed update restores the previous pause setting.
+
+## Part 11 — reproduced redo failures and choices
+
+The seven new regression cases were written before the redo fix. They all failed against the original code (`data/part11_redo_before.log`); the same seven passed after the fix (`data/part11_redo_after.log`). Later tests exercise all seven through both CLI and Telegram. This reproduces engine failures with offline fixtures, not a claim that a particular historical real-model response was recreated.
+
+| Suspect | What the code and tests showed |
+| --- | --- |
+| (a) Wrong/no classifier target | Real weakness. The offline classifier always returned script, even for slower voice, music or packaging. There was no keyword cross-check or useful fallback for a bad classifier response. The new router cross-checks targets, and a vague request openly defaults to script. |
+| (b) Feedback path or missing hash | Script/plan/package feedback already used the correct job-local folder and was hashed through owner inputs. Visual feedback had no equivalent general path. Every stage now includes its own feedback text, and the model receives the explicit owner-feedback block. |
+| (c) Downstream invalidation | The old engine usually reran downstream work by carrying version/input-hash metadata through its tokens. That was not content-based and did not provide one explicit rebuild rule. The new invalidation service marks every later stage for a new version; normal resume compares primary contents. |
+| (d) Inner caches ignoring inputs | Confirmed in offline providers: fake images ignored the seed, and fake speech ignored rate, so a reroll or slower setting could still produce identical media. Real speech cache keys already included settings. The render picture cache already used the manifest, but there was no separate owner audio-override path. Those paths and checked output comparisons now exist. |
+| (e) Scene patch/rerolls never read | Not found as a general bug: existing visual code read rerolls, and patched plans were current versions. Regression tests keep those paths covered. |
+| (f) Voice override/remembered rules absent | Existing voice settings and remembered rules were read and hashed. The failure was routing and missing deterministic interpretation of slower/louder requests, rather than all override files being ignored. |
+| (g) Pins overrode explicit redo | Confirmed by inspection: a pin was tested before force flags. Redo now clears affected pins and approval before running. A regression test checks this. |
+| (h) Telegram stopped or falsely reported success | Telegram already called the pipeline. Its message reported requested targets and created versions without checking useful output differences. It now sends the same verified before/after report as CLI and openly reports no change. |
+
+Normal content caching and explicit redo are different actions. A contract-version edit reruns that stage; downstream work reruns only when useful content changes. Explicit redo always uses invalidate_from and forces every later stage. This follows Part 11's content-only instruction over the older version-number propagation expectation; affected older tests were updated for that deliberate change. Migration-count assertions now expect three, and the default avoid-list expectation includes the new required looks. Test fixtures clear machine-selected backgrounds rather than copying the owner's current selection into temporary repositories.
+
+Voice pitch steps use signed Hz strings (`+2Hz` per step). Feedback defaults clamp rates to -50 through +50 percent, pitch to -20 through +20 Hz, and music/SFX gain to -60 through 0 dB. The architect did not specify those endpoints, so they are explicit editable config values. Uploaded voice rate/pitch choices are validated; feedback adjustments are clamped.
+
+Default profile means the existing root style files, not an extra duplicate folder. Existing calm writing and settings are kept; new topic/background/avoid fields add the Part 11 contract. With an empty default_profile, legacy style.active remains the configured default so existing installations keep their chosen style. An absent topic file inherits the default. Topics are omitted from direct voice/visual/render style fingerprints because those stages do not read topic wording; changed script or scene contents still flow to them normally.
+
+Style selection happens once at creation. Caller-supplied summaries and script-only text take priority; manual automatic selection uses source title/caption metadata when the configured downloader can provide it, and a local filename or URL otherwise. Raw transcripts are never sent to style_pick. Metadata failure leaves the available summary rather than blocking creation. The saved choice records its source and reason.
+
+A technical reference rejection has at most three distinct requests: original references, scene reference without style references, then text only. The architect's last “text-only” retry would repeat the already text-only request, so it is omitted to obey the instruction never to repeat an identical rejection. Only the first actual request charges the logical image attempt. Explicit safety/moderation rejection is never retried by removing references. The old job's audit says moderation_blocked with an illicit-content safety flag; its requested resume was attempted and stopped before another image call. Contact the provider if that rejection was mistaken; this fix does not evade it.
+
+Frame interval sets the requested sample count by rounding duration/interval upward; sharpness selection still chooses within time buckets. When near-duplicate removal leaves fewer frames, the tool reports that count and does not invent views. A source video's lack of map views is not repaired with guessed geography. The saved owner map/layout corrections remain a separate next task.
+
+Music energy thresholds are high for loudness above -14 LUFS or onset density above three per second, low below -24 LUFS with fewer than one onset per second, and medium otherwise. Suggestions use existing mood vocabulary. A pure test tone can score high from its onset envelope; tempo/energy are lightweight estimates. Previously selected job tracks remain stable on resume, and a reroll advances the deterministic eligible list. If no alternative is available, the unchanged-output report does not claim a successful music change.
+
+Screenshot colours are measured from original image contents, before JPEG reference preparation, to avoid compression changing the palette. Pillow median-cut is deterministic and needs no random sampling seed. Uploaded albums are debounced for 0.8 seconds and processed together. Draft attachment files remain in ignored uploads until cleanup; dropping a draft does not delete a completed job's copies.
+
+Stylefrom keeps the older VIDEO --name syntax for existing users and adds NAME INPUT... for the new path. New screenshot and video extraction share the measured-palette/reference/report writer. Existing targets return a differences summary unless --overwrite is explicitly supplied. Automatic music analysis errors warn without undoing an otherwise successful file installation.
+
+Dry-run creation saves fake providers in its job snapshot so automatic style selection and later resumes stay offline. The live machine config is unchanged. No dashboard, log server, optional large image model, unattended publishing, or deferred owner visual-layout correction was added.
+
+## Part 12 — two logs and the local service
+
+Part 12 is implemented as engine and server work with one small /live diagnostic page. No Part 13 screens were added. Existing entry points still execute work through run_job; the service owns the app runner, scheduler and draft operations. Telegram make, go, redo and posting delegate to that same service, while command parsing and owner-facing messaging remain in the bot package.
+
+The new server dependencies were checked against PyPI on this run and pinned: FastAPI 0.167.0, uvicorn 0.56.0 and python-multipart 0.0.34. HTTPX 0.29.0 is the newest release but conflicts with the existing python-telegram-bot 22.8 requirement of HTTPX below 0.29. The newest compatible stable release, HTTPX 0.28.1, is pinned instead. pip check reports no broken requirements. This preserves the existing Telegram dependency rather than redesigning its upgrade in this part.
+
+Activity routing uses a ContextVar with a per-operation runtime, not a global current-job variable. The database handles human-event replay across processes; the terminal file handles byte-offset replay. Event writes briefly retry a busy database and otherwise warn and continue. Progress is throttled using its most recent persisted key/value so separate processes do not need a shared in-memory bus. The per-scope ring is bounded, but durable replay deliberately reads the file.
+
+Human IDs begin above zero; terminal IDs are byte offsets and the first line is zero. Terminal requests therefore default to after=-1. Both streams accept after and Last-Event-ID, with the explicit query parameter taking precedence. Clients replace keyed progress lines and deduplicate by ID. A typical fake acceptance job generated well below six hundred human events.
+
+The earlier cleanup configuration had source retention but no job-log retention. cleanup.keep_job_days was added with the specified thirty-day fallback; cleanup uses it for human rows, stage runs and job logs while keeping source retention separate. Cached runs count as complete but do not distort the median of actual completed-stage timings. No history means ETA null, including a not-yet-measured publishing step after review.
+
+Legacy stage backfill uses the highest saved stage version and its original timestamps. Old jobs receive no invented human events. If terminal history is absent, the old job.log is copied once into an append-only terminal file so the original log is visible. It is labeled application output, not falsely presented as recovered raw tool output.
+
+A separate app.lock prevents two service processes from owning one queue. The existing run.lock still protects pipeline work, and create.lock still permits safe queued creation. Queue pause is persisted in kv so a paused app stays paused on restart. The legacy-data acceptance server was intentionally started with that queue paused; inspecting old data did not resume real generation or upload anything.
+
+The server shuts long-lived connections down with a short grace period. The first test server, started before that setting was added, needed to be stopped after its live connections held shutdown open. The updated server has a bounded shutdown grace. The diagnostic page reconnects from its last event/byte ID after a server restart.
+
+Binding to a non-loopback host generates a dashboard token in .env if missing. It is printed only when stdout is an interactive terminal; redirected output gets a notice, because printing the secret into a log would contradict the no-secrets-in-logs rule. Once configured, the token is required on all API requests even from loopback. Static /live stays available so it can ask for the token, and API docs are restricted to loopback. Only actual loopback IPs and localhost count as loopback; test-only host names are not a production bypass.
+
+Host names are allowlisted and cross-origin requests are rejected without CORS. The phone instructions use the configured specific LAN/Tailscale address rather than an unlisted alias. File paths reject traversal, drive letters, invalid UTF-8 and linked escapes. Folder opening is local-only; remote callers get the path and a download/list link. FileResponse supplies byte ranges for seeking, and unknown inline types are delivered as attachments.
+
+Server uploads stream into ignored storage under opaque IDs. JSON requests can refer to those IDs; media, asset and style upload routes also accept multipart input. Server job creation accepts links or uploaded files, not arbitrary machine paths; the CLI retains its existing local-file input. Draft file paths cannot be injected through files_json. Style edits validate JSON types and limits and preserve previous content under .history. Prompt-variable contracts live in config/prompt_variables.json so they remain available after a restart; changing that contract is a deliberate code/config change.
+
+Owner posting edits are stored separately and written as a new packaging version without another model call. Later exports use them. A packaging redo needs explicit replacement confirmation or returns owner_edits_conflict. Script edits use the existing validation and patched-version writer before invalidating later work. Public API targets require both publish.allow_public and confirm_text exactly YES in the service itself. A dry-run service refuses every non-export target, even if a settings edit enables public publishing.
+
+Remotion output is now requested at info level so its real progress reaches the terminal. Only full-video rendering reports render percentages; rendering review stills no longer resets the video's progress to zero. Codex human events contain task, selected model and timing only. Its raw process path masks any echoed stdin prompt lines and redacts credentials before terminal persistence.
+
+The local checks used real rendering/FFmpeg tools with fake content providers. No optional large image model was downloaded, no live Telegram account or platform upload was exercised, and nothing was published. Windows was covered by portable code and mocked opener tests, not by running a Windows desktop locally. Earlier exact map, layout and source-preservation corrections remain deferred in OWNER_VIDEO_REQUIREMENTS.md.
+
+The final logging review found that opening a job reader could close the worker's handlers because both used the same registered logger name. Logging now creates an independent logger instance per owner, and a regression test closes the reader while proving the worker still writes its terminal line. AppService owns bounded live-tail caches for its running jobs; old history and other processes still read the file. App-log mirrors cannot enter a job's ring, preserving byte-offset identity for that file.
+
+Package records checked for the pins: [FastAPI](https://pypi.org/project/fastapi/0.167.0/), [uvicorn](https://pypi.org/project/uvicorn/0.56.0/), [python-multipart](https://pypi.org/project/python-multipart/0.0.34/), and the compatible [HTTPX](https://pypi.org/project/httpx/0.28.1/).
+
+
+## Part 13A server groundwork
+
+- Dashboard browser sessions use an opaque random cookie, not the dashboard secret. Only its SHA-256 digest stays in server memory, expires after 24 hours, and is revoked on logout. Restarting the app requires remote browsers to log in again. Cookies are HttpOnly and SameSite Strict; HTTPS also enables Secure.
+- No login is required when both the server bind address and the browser connection are loopback. A server exposed to another device retains token authentication, including cookie support for EventSource. Host and same-origin checks remain in place.
+- Login attempts, successful or otherwise, count toward the ten-per-minute limit per peer. Voice discovery is cached for one hour per app instance. Unavailable discovery returns an actionable error; it does not invent choices. Preview speech uses the configured TTS provider, and fake audio is explicitly labelled in its response.
+- Platform credential checks inspect local credential presence only. They never refresh tokens or contact a platform. Supported modes match the existing publisher validation; export remains available without credentials.
+- Voice overrides return `from_stage: voice`. Mix and music overrides return `from_stage: render`. Saving an override does not run work: the dashboard must separately request resume after confirmation. Gains map to the existing Part 11 `music_volume_db` and `sfx_volume_db` fields.
+- `/api/open` uses `relative` for the optional path inside a job. A file opens its parent folder. The existing path allow-list still applies. `GUIDEFORGE_TEST_OPEN_LOG` replaces native folder opening only when explicitly set.
+- Live previews prefer the newest scene `image.png`, excluding depth maps and foreground/background helper layers, then covers, then render stills. Final video links come from the current render artifact, so a pinned or numerically higher version is respected.
+- The owner-supplied demo is preserved verbatim in `docs/ui_demo/guideforge-demo.html` as a design reference. Its sample controls and scripts are not served as the dashboard.
+
+
+## Part 13A completed dashboard decisions
+
+- The supplied demo determines the look. UI UX Pro Max supplies accessibility and interaction checks; its generic hero-page layout, remote fonts and framework examples do not override the architect’s explicit local dashboard design. The skill was obtained from nextlevelbuilder/ui-ux-pro-max-skill and installed locally; no skill dependency or external script enters the application.
+- Instructions without a source create a `brief:` source key. Only ingest and transcribe are skipped. Understanding analyzes the written brief without asserting visual evidence, and research/fact checking remains in the normal pipeline. This is separate from script-only jobs, whose owner wording remains protected.
+- Job preparation holds the new job out of the queued worker selection until uploads, shared-draft media and requested frames are attached. Preparation errors mark that job failed instead of starting an incomplete video.
+- The shared draft stores validated upload IDs, media settings, overrides and frame counts in the existing server-owned draft data. Browser clients cannot inject arbitrary file paths. Telegram’s draft launch also consumes video/script uploads and frame choices.
+- An owner save is not permission to start a new generation. The version writer and invalidator have an optional queue flag, retaining their existing default for other callers; dashboard script, prompt and posting-text saves use the non-queuing path. Script changes rerun from scene_plan, because planning also depends on the script, before narration is rebuilt. Stale script/prompt output cannot be approved before rebuilding it.
+- Resume with an explicit stage invalidates that stage and later stages. Resume without a stage keeps its original resumable cache behavior. Selecting a version emits a status event; the UI also refreshes immediately after every job mutation, avoiding approval of stale queued/running state.
+- Export remains available without an account. Missing credentials disable account-posting modes only. Public-mode browser checks simulate credential-presence metadata, switch back to Export before submitting, and leave the server’s posting restrictions intact.
+- Terminal history accepts an optional `before` byte offset for older chunks. The browser retains normal durable cursors for live following and caps rendered terminal rows at 3,000.
+- Native dialog elements supply focus trapping and Escape handling. The eight explicitly requested navigation destinations remain present on mobile in a horizontally scrolling bottom bar; the page itself does not scroll sideways. Header blur is removed on mobile so the fixed bar is positioned relative to the viewport.
+- Optional browser integration tests use local tools under their explicit `browser` marker. Ordinary unit tests retain the existing tool/network guard. Browser voice discovery is an explicit fixture; production errors show Retry instead of invented voice choices.
+- The real-job browser review uses an isolated copy and a read-only server without starting a runner or scheduler. The actual real job remains unchanged. No real content generation, account connection or publication is part of Part 13A acceptance.
+
+The UI’s package.json declares ES-module semantics for Node 20, including early Node 20 releases that do not infer .js module syntax. It has no dependencies or build scripts and does not require npm installation. Field identifiers and copy controls include fallbacks for remote HTTP browsers where secure-context-only browser APIs are unavailable.
+
+## Part 13B
+
+- Follow the owner's latest instruction: one offline management/pipeline smoke check and six-screen desktop/phone loading check; no full video or exhaustive regression run.
+- Deletes and replaced reference/SFX files move into timestamped data/trash folders. Local platform limits live in ignored config/local_platforms.json.
+- Style previews use the existing deterministic sample scene and render one still; no AI image generation occurs for this preview. Data-folder changes take effect after restart so live database and file paths stay together.
+
+## Owner car-guide corrections
+
+- Scope the new composition and source-fidelity behavior to profiles with visual.json guide.enabled. Enable it for car-guide only. Keep generic guide rendering unchanged.
+- Source map screenshots retain their pixels and labels; order by the analyzer's zoom_rank and remove visually duplicate frames. Flag missing views instead of fabricating them. Character/clothing edits apply to gameplay frames, never maps.
+- Disable dissimilarity-forcing and text-only fallback for source-faithful restyles. Compare each generated variant to its source with the selected LLM; reject changed guide-critical details after the configured attempts.
+- Basic verification uses synthetic content and one low-resolution still, with no real source remake or image-model download.
+
+## Editable reference-video template
+
+- Adapt the owner's existing ThraxGuide.tsx presentation into a data-driven renderer rather than hard-code its six scenes. A separate Codex pass supplies source-grounded scene labels/headline lines/stamps; those are stored in scene_plan.json.
+- Use locally hosted Anton and Space Grotesk Bold, with no runtime font CDN. Keep the source video's scene-specific facts out of reusable defaults.
+- The latest reference overrides the old flat car composition. Gameplay image fitting is configurable and defaults to the reference's cover fit; map views remain uncropped. Reference maps retain the owner's earlier discrete-view requirement.
+- Validate with focused pipeline checks and a three-second visual preview using the supplied reference images. Do not claim this preview is a newly generated guide.
+
+## Continuous reusable car preferences
+
+- Store the supplied workflow in existing editable profile files rather than install a separate assistant skill that the app would not automatically read. Analysis and fact-check prompts include the selected car recipe, with matching cache invalidation.
+- Latest supplied map rules take priority: Auto is the new car default; Discrete remains available. If a source zoom cannot fit without rushing, use real source views instead of replaying it too quickly. Preserve original map geography and disclose unknown rights.
+- Keep the script minimum and rewrite calls; allow a car guide to exceed the usual target when real instructions need it, within video.max_seconds. Other guide types keep their previous duration limits.
+
+## Future car-guide corrections
+
+- Enforce direct viewer instructions with editable car-profile narration rules and the existing script repair flow. Brief presenter introductions are permitted for car guides. Source observations remain evidence, not narration.
+- Rank whole-car source views ahead of rear close-ups for the hero and use contain fitting for those generated images. Preserve source-specific actions rather than prescribing a container sequence.
+- Keep map zoom endpoints, choose the clearest marked view at each rank and hold the closest useful source view. Do not invent missing map detail.
+- Apply these defaults to future car-guide jobs. Do not remake or modify an existing job as part of this correction.
+
+## Source identity and approach coverage
+
+- Use explicit transcript/visual identity evidence and usable claims for a real-life-model-inspired introduction. Do not guess an inspiration when evidence is absent.
+- Reserve three available location/interaction frames before filling extraction slots with extra hero shots. The editable location_min_views control sets coverage; scene_repair_attempts controls directing repair calls.
+- Allocate separate instruction beats from the same usable claims when needed for these views. This does not raise the independent fact quota. Preserve the existing first-person narration repairs.
+
+## Map coverage is a preference
+
+- Replace the rigid all-views timing gate with duration-aware selection of up to three source map views. When only one fits, prioritize a clear marked view, then quality and closeness. Missing views are never fabricated.
+- Keep screenshots available when a source map clip is too fast or cannot be prepared. Outfit changes have a separate image-review verdict; failed image comparisons supply concrete correction instructions on the next generation attempt.
+
+## Vehicle identity and voiceover disclosure
+
+- Separate the source-supported vehicle label from free/availability claims so claim filtering cannot silently erase a readable car name. Store name, kind and evidence in vehicle_identity; require this structured extraction for real car-guide analysis only.
+- Make the template verification voice rule profile-controlled. Car guides keep research caveats in review files; other guide profiles retain their existing cautious wording. Reject missing known names or spoken caveats into the configured rewrite flow rather than deleting words mechanically.
+
+## Shared automatic recovery
+
+- Recoverable pipeline errors, including validation of reused artifacts, are sent to Codex with sanitized errors, source artifacts, current script/scene context and explicit pins. Codex returns a constrained stage/prerequisite retry route and concrete correction instructions; it cannot execute arbitrary commands or change application code, credentials, quotas or approval policy.
+- Persist attempt counts and retry targets in SQLite. The app worker retains a queued repair target and continues automatically. Recovery defaults to five diagnosis attempts per failed stage and twenty per job, bounded by the daily LLM quota. Fake runs, publishing side effects, missing authorization, policy rejections and exhausted quotas are not blindly retried.
+- New scripts are checked against explicitly retained scenes inside the rewrite loop, so a headline mismatch reaches Codex before accepting narration. Completed image artifacts remain pinned for a spoken-only correction.
+
+## Fixed car-guide opening
+
+- Store the owner's literal opening in editable guide.opening_prefix, followed by the supported car identity in the same opening sentence. Enforce it before voice generation and retry through Codex on mismatch.
+- Use guide.hook_max_words=24 to accommodate the fixed phrase and model names. Remove the car profile's obsolete under-10-word feedback instruction; other guide profiles retain their original hook limits.
+
+## Desktop tool discovery
+
+Desktop launches may have a different PATH from a coding chat. Save discovered local tool directories in config/local.json under app.tool_search_paths and prepend them before spawning the server. Do not hard-code application bundle locations or depend on transient chat runtime directories. Test discovery with a minimal PATH and reuse the existing Codex login.
+
+## Source picture duration and screenshot recovery
+
+Use actual video-stream duration for frame sampling; container/audio duration can extend beyond the last picture. Re-probe during analysis to handle older cached ingest metadata. Single-image extraction uses one encoder thread and verifies a nonempty output. Optional detailed map sampling skips unavailable frames and retains original map evidence if all samples fail. Recovery receives chained captured stderr and ingest/transcript context instead of only a tool exit code.
+
+## Dedicated car identity and location evidence
+
+- Use one structured Codex inspection/research pass on individual source frames after map refinement. Keep real-life name, GTA name, game, evidence, confidence and reference URLs separate from promotional/availability claims. An unknown/generic identity retries instead of silently reaching narration. Do not invent a match when source evidence is inadequate.
+- Keep map area name, landmarks, source reference IDs, navigability assessment and complete-map source bounds in the analysis artifact. Apply corrected bounds to screenshots and the source map clip. An unnamed area uses the editable this-area phrase rather than an invented district.
+- Pass these fields into script prompts and validation, including reused script validation. Require known names, GTA mention and area wording to be spoken. Check hairstyle_changed separately from outfit_changed; no added character is required when hair/person is not visible.

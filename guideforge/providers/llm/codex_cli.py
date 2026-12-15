@@ -87,6 +87,10 @@ class CodexCLI(CodexRunner):
     def _invoke(self, executable: str, task: str, prompt: str, schema: dict | None, images: list[Path], model: str, timeout: int, search: bool, env: dict[str,str]) -> tuple[str, Path]:
         paths = self._paths(task)
         started = time.monotonic()
+        from guideforge.activity import emit,current
+        from guideforge.humanize import duration
+        runtime=current()
+        if runtime:emit(runtime.job_id,'llm_call',data={'task':task})
         response, code = "", None
         work = self.work_directory()
         try:
@@ -116,6 +120,7 @@ class CodexCLI(CodexRunner):
                 raise LLMError(f"Codex exited with status {code}: {self._redact(tail)}")
             return response, paths[2]
         finally:
+            if runtime:emit(runtime.job_id,'llm_done',level='success' if code==0 else 'warning',data={'task':task,'seconds':duration(time.monotonic()-started)})
             try:
                 self._log(paths, task=task, model=model, prompt=prompt, response=response, duration=time.monotonic()-started, exit_code=code, schema=schema, image_count=len(images), cached=False)
             finally:

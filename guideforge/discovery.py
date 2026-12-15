@@ -20,31 +20,52 @@ from guideforge.providers.registry import get_provider
 from guideforge.urlnorm import normalize_url
 
 
-def sources(root: Path | None = None) -> dict[str,list[str]]:
-    root=root or repo_root();result={'profiles':[],'searches':[]}
+def sources(root: Path | None = None) -> dict[str,list]:
+    root=root or repo_root();result={'profiles':[],'searches':[],'my_channels':[]}
     for name in ('discovery.json','local_discovery.json'):
         path=root/'config'/name
         if path.exists():
             value=json.loads(path.read_text(encoding='utf-8'))
-            if set(value)-set(result) or any(not isinstance(v,list) or any(not isinstance(item,str) for item in v) for v in value.values()):raise GuideForgeError('Discovery sources must contain profiles and searches as lists of text')
+            if set(value)-set(result) or any(not isinstance(v,list) for v in value.values()):raise GuideForgeError('Discovery sources must be lists')
             result.update(value)
+    for kind,field in [('profiles','url'),('searches','query')]:
+        rows=[]
+        for value in result[kind]:
+            item={field:value,'style':'auto'} if isinstance(value,str) else dict(value)
+            if not isinstance(item.get(field),str) or not isinstance(item.get('style','auto'),str):raise GuideForgeError('Each source needs its URL/query and a style')
+            item.setdefault('style','auto');rows.append(item)
+        result[kind]=rows
+    if any(not isinstance(value,str) for value in result['my_channels']):raise GuideForgeError('Owner channel entries must be URLs')
     return result
 
 
-def edit_sources(kind: str,action: str,value: str | int, *, root: Path | None = None) -> dict:
+def edit_sources(kind: str,action: str,value: str | int, *, style: str = 'auto',root: Path | None = None) -> dict:
     root=root or repo_root();data=sources(root)
     if kind not in data:raise GuideForgeError('Unknown source list')
+    if style!='auto':
+        from guideforge.styles import profile_folder
+        profile_folder(root/'style',style)
     if action=='add':
         text=str(value).strip()
-        if kind=='profiles':text=normalize_url(text)[0]
+        if kind in {'profiles','my_channels'}:text=normalize_url(text)[0]
         if not text:raise GuideForgeError('Source cannot be empty')
-        if text not in data[kind]:data[kind].append(text)
+        item=text if kind=='my_channels' else {('url' if kind=='profiles' else 'query'):text,'style':style}
+        if item not in data[kind]:data[kind].append(item)
     elif action=='remove':
         index=int(value)-1
         if not 0<=index<len(data[kind]):raise GuideForgeError('No source with that number')
         data[kind].pop(index)
     else:raise GuideForgeError('Use add or remove')
     atomic_text(root/'config/local_discovery.json',json.dumps(data,indent=2,ensure_ascii=False)+'\n');return data
+
+
+def set_source_style(kind: str,index: int,name: str, *, root: Path | None = None) -> dict:
+    root=root or repo_root();data=sources(root)
+    if kind not in {'profiles','searches'} or not 1<=index<=len(data[kind]):raise GuideForgeError('Unknown source number')
+    if name!='auto':
+        from guideforge.styles import profile_folder
+        profile_folder(root/'style',name)
+    data[kind][index-1]['style']=name;atomic_text(root/'config/local_discovery.json',json.dumps(data,indent=2)+'\n');return data
 
 
 def known(db: Any,key: str) -> bool:
@@ -69,7 +90,7 @@ def rank(candidates: list[Candidate],config: Config,db: Any, *, now: datetime | 
     return sorted(result,key=lambda candidate:candidate.score,reverse=True)[:config.discovery.top_n]
 
 
-def discover(limit: int | None = None, *, config: Config | None = None,root: Path | None = None,dry_run: bool = False) -> list[Candidate]:
+def discover(limit: int | None = None, *, config: Config | None = None,root: Path | None = None,dry_run: bool = False,dropped: list[dict] | None = None) -> list[Candidate]:
     from guideforge.core.jobs import dry_config
     config=(config or get_config()).model_copy(deep=True);config=dry_config(config) if dry_run else config;root=root or repo_root();data=ensure_data(config,root);db=connect(data/'guideforge.db');migrate(db);logger=setup_logging(data)
     try:
@@ -88,7 +109,19 @@ def discover(limit: int | None = None, *, config: Config | None = None,root: Pat
                     indices.append(index)
                 if indices:ranked=[ranked[index] for index in indices]
             except Exception:logger.warning('Discovery model selection unavailable; using score order')
+        from guideforge.topics import topic_duplicates
+        complete=None
+        if config.llm.provider!='fake':
+            style,_=load_style(root/'style',config.style.active);kwargs={'config':config,'root':root,'quota':Quota(db,config)} if config.llm.provider=='codex_cli' else {};ctx=JobContext('topic-dedupe',data,config,style,{'llm':get_provider('llm',config.llm.provider,**kwargs)},db,logger,root=root);complete=ctx.complete
+        ranked,excluded,warnings=topic_duplicates(ranked,db,complete=complete,root=root)
+        if dropped is not None:dropped.extend(excluded)
+        for warning in warnings:logger.warning(warning)
         return ranked[:count]
     finally:
         db.close()
         for handler in logger.handlers[:]:logger.removeHandler(handler);handler.close()
+
+
+def discover_report(limit: int | None = None, *, config: Config | None = None,root: Path | None = None,dry_run: bool = False) -> dict:
+    dropped=[];candidates=discover(limit,config=config,root=root,dry_run=dry_run,dropped=dropped)
+    return {'candidates':[asdict(item) for item in candidates],'dropped':dropped}

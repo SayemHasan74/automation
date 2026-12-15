@@ -1,5 +1,5 @@
 TASK: packaging
-You write the posting texts for a finished short vertical GTA guide video. The attached images show the real video (a contact sheet and the cover frame). The narration script is below. Base every claim on the video and the script; never add facts.
+You write the posting texts for a finished short vertical {{video_kind}} video. The attached images show the real video (a contact sheet and the cover frame). The narration script is below. Base every claim on the video and the script; never add facts.
 Hook (the first spoken line, do not change it): {{hook}}
 Script: {{script_text}}
 Tips are marked unverified: {{unverified_note}}

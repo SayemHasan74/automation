@@ -7,7 +7,7 @@ from PIL import Image,ImageDraw
 
 class FakeImage:
     def generate(self,prompt: str,out_path: Path,*,width: int,height: int,seed: int | None = None,reference: Path | None = None,**kwargs: Any) -> Path:
-        key=hashlib.sha256(prompt.encode("utf-8")).digest()
+        key=hashlib.sha256((prompt+str(seed)).encode("utf-8")).digest()
         x=np.linspace(0,1,width)[None,:];y=np.linspace(0,1,height)[:,None]
         pixels=np.empty((height,width,3),dtype=np.uint8)
         for channel in range(3):

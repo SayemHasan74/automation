@@ -20,3 +20,7 @@ class Quota:
             if count >= limits[kind]:
                 raise QuotaExceeded(f"Daily {kind} quota exceeded ({count}/{limits[kind]}) for {day} in {self.config.app.timezone}")
             self.db.execute("INSERT INTO usage(day,kind,count) VALUES (?,?,1) ON CONFLICT(day,kind) DO UPDATE SET count=count+1", (day,kind))
+
+        from guideforge.activity import current,emit
+        runtime=current()
+        if runtime:emit(runtime.job_id,'quota',data={'what':{'video':'Videos','llm_call':'Codex calls','image_call':'Images','upload':'Uploads'}[kind],'used':count+1,'limit':limits[kind]})

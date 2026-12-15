@@ -20,7 +20,7 @@ from guideforge.visual_utils import contact_sheet
 def register(registry: StageRegistry) -> None:
     @registry.register
     class RenderStage(Stage):
-        name='render';order=9;version='3'
+        name='render';order=9;version='5'
         reads=['scene_plan','voice','visuals']
         uses_style=True;uses_llm=False;uses_gpu=False
         config_keys=('render','video','audio')
@@ -54,8 +54,10 @@ def register(registry: StageRegistry) -> None:
             info=probe_output(folder/'video_noaudio.mp4',manifest,scale=ctx.render_scale)
             info.update(video_cached=cached,gl=run.gl,seconds_taken=time.monotonic()-started,warnings=list(dict.fromkeys(warnings)))
             build_mix(ctx)
+            warnings.extend(json.loads((folder/'audio.json').read_text(encoding='utf-8')).get('warnings',[]))
+            info['warnings']=list(dict.fromkeys(warnings))
             mux_final(folder,ctx.config.audio)
-            files.update(video='final.mp4',video_noaudio='video_noaudio.mp4',mix='mix.wav')
+            files.update(video='final.mp4',video_noaudio='video_noaudio.mp4',mix='mix.wav',audio='audio.json')
             atomic_text(folder/'render.json',json.dumps(info,indent=2))
             lines=['# Render','',f"Frames: {info['frames']}; duration: {info['duration']:.3f} seconds",f"Size: {info['size'][0]}x{info['size'][1]}; fps: {info['fps']:g}",f"GL: {info['gl']}; render seconds: {info['seconds_taken']:.3f}",f'Audio: mixed and normalized; video cached: {cached}.',*('- Warning: '+warning for warning in info['warnings'])]
             atomic_text(folder/'render.md','\n'.join(lines)+'\n')

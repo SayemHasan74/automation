@@ -10,7 +10,7 @@ from guideforge.db.repo import get_job
 from guideforge.errors import GuideForgeError
 from guideforge.motion_vocab import load_vocab
 from guideforge.part4_artifacts import read_json, extracted_frames, write_script, write_scene_plan
-from guideforge.paths import ensure_data
+from guideforge.paths import ensure_data,repo_root
 from guideforge.scene_checks import check_scene_plan
 from guideforge.script_checks import check_script, script_payload, validation_config
 
@@ -43,11 +43,16 @@ def inspect_script(job_id: str, config: Config, console: Console, *, root: Path 
             from guideforge.owner_checks import check_owner_script
             problems,owner_warnings=check_owner_script(script,owner_text(job_dir),cfg)
         else:
-            problems=check_script(script,read_json(fact_dir/'claims_usable.json'),' '.join(s['text'] for s in transcript['segments']),meta.get('description') or '',effective)
+            from guideforge.core.hashing import load_style
+            selected_style,_=load_style((root or repo_root())/'style',cfg.style.active)
+            problems=check_script(script,read_json(fact_dir/'claims_usable.json'),' '.join(s['text'] for s in transcript['segments']),meta.get('description') or '',effective,narration_policy=selected_style.get('visual.json',{}).get('guide',{}))
             owner_warnings=[]
         understanding=read_json(under_dir/'understand.json') if (under_dir/'understand.json').exists() else under_result.data
         frames=extracted_frames(understanding,under_dir,under_result)
-        enriched,scene_problems,warnings=check_scene_plan(plan,script,effective,load_vocab(root),{frame['id'] for frame in frames})
+        from guideforge.car_guide import policy
+        from guideforge.core.hashing import load_style
+        style,_=load_style((root or repo_root())/'style',cfg.style.active)
+        enriched,scene_problems,warnings=check_scene_plan(plan,script,effective,load_vocab(root),{frame['id'] for frame in frames},allow_reference_reuse=bool(policy(style)))
         warnings=list(dict.fromkeys([*(warning for warning in scene_result.warnings if warning.startswith('Clipped camera intensity')), *warnings]))
         problems.extend(scene_problems)
         for problem in problems: console.print('FAIL: '+problem)

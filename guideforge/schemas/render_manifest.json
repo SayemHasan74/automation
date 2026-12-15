@@ -302,6 +302,9 @@
         },
         "background": {
           "type": "object"
+        },
+        "guide": {
+          "type": "object"
         }
       }
     },
@@ -601,6 +604,48 @@
             "items": {
               "type": "string"
             }
+          },
+          "map_images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "guide_card": {
+            "type": "object",
+            "properties": {
+              "tag": {
+                "type": "string"
+              },
+              "headline_lines": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "maxItems": 3
+              },
+              "stamp": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tag",
+              "headline_lines",
+              "stamp"
+            ],
+            "additionalProperties": false
+          },
+          "map_video": {
+            "type": "string"
+          },
+          "image_fit": {
+            "type": "string",
+            "enum": [
+              "contain",
+              "cover"
+            ]
           }
         }
       }

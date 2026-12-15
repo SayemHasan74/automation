@@ -63,3 +63,17 @@ After a job reaches review, the bot sends the final video (or a 720p review copy
 One worker handles jobs and heavy modification actions sequentially. Progress edits one status message at most once every four seconds with a Cancel button. On failure, Retry resumes finished work and Details shows the final log lines. Settings saved by commands apply to new jobs after the bot's next reload, within one minute.
 
 Offline checks are `python run.py bot --dry-run` without a token and `python run.py bot --selftest`. The selftest prints a FakeMessenger transcript of saving an idea, making a video, review, Texts, export approval and feedback redo. It never contacts Telegram or a publisher.
+
+## Part 11 draft controls
+
+Start `/new`, send the source and instructions, then tap `/style` to choose a video kind or Auto. `/style default NAME` saves the default for future jobs. While the draft is open, `/bg set FILE`, `/voice NAME`, `/music FILE_OR_MOOD`, and `/font heading|body FILE` apply to that job.
+
+Photos and image documents attach as owner pictures. Use `/restyle` or `/reference` as a photo caption to change the mode. A video caption `/frames 8` extracts source frames in restyle mode. `/media` lists pictures; `/media remove N`, `/media mode N MODE`, and `/media scene N SCENE` edit them. `/draft` shows the count, and `/go` carries everything into the job.
+
+A photo, album or video caption `/stylefrom NAME` learns a visual look and sends a report, palette swatch and activation instructions. It does not copy characters or logos. Albums are collected before extraction; file and count limits still apply.
+
+Use `/source add URL [STYLE]`, `/source style N NAME`, `/search add QUERY [STYLE]`, `/search style N NAME` and `/mychannel add|remove|list|sync`. The daily message names each job's style and reason. Redo sends checked before/after changes and clearly reports when nothing changed. Existing approval and export defaults remain in force.
+
+## Part 12 live status
+
+The one running-job message now uses the latest human activity sentence, with updates limited to every four seconds. `/status` includes the most recent five events for the running job. `/dashboard` sends the local page address and says whether a token is needed; it never sends the token. The bot starts the shared local service and server unless dashboard.enabled is false.

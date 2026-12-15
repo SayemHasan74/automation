@@ -44,7 +44,7 @@ def build_manifest(ctx: JobContext,*,warnings: list[str] | None = None) -> dict[
     visual_style=ctx.style['visual.json'];motion=merge(motion_defaults(),visual_style.get('motion',{}))
     motion['depth_segments']=list(ctx.config.render.depth_segments)
     public=ctx.stage_dir('render')/'public'
-    assets,background=prepare_public(visuals,ctx.stage_dir('visuals'),public,ctx.root,motion,visual_style.get('background',{}).get('active',''))
+    assets,background=prepare_public(visuals,ctx.stage_dir('visuals'),public,ctx.root,motion,visual_style.get('background',{}).get('file') or visual_style.get('background',{}).get('active',''))
     from guideforge.fonts import copy_fonts,resolve_font,missing_glyphs
     from guideforge.text_schedule import schedule_text_items,text_defaults,caption_defaults
     fonts=copy_fonts(visual_style,public,root=ctx.root)
@@ -74,7 +74,13 @@ def build_manifest(ctx: JobContext,*,warnings: list[str] | None = None) -> dict[
             warnings.append(f"Scene {identifier}: transition overlap capped {requested} -> {overlap} frames")
         if i:scenes[-1]['out_overlap_f']=overlap
         scene_words=[{**word,'start_f':frame(word['start_ms']),'end_f':max(frame(word['start_ms'])+1,frame(word['end_ms']))} for word in words if word['scene_id']==identifier]
-        scenes.append({'id':identifier,'start_f':start,'end_f':end,'in_overlap_f':overlap,'out_overlap_f':0,'kind':picture['kind'],'layout':scene['layout'],'depth_hint':scene['visual']['depth_hint'],**{key:files[key] for key in ('image','depth','fg','bg','shadow','background_video')},'camera':{**scene['camera'],'subject_center':files['subject_center']},'transition_in':{'type':transition,'frames':overlap},'text_stack':scene['text_stack'],'words':scene_words,'beat_ids':scene['beat_ids']})
+        scenes.append({'id':identifier,'start_f':start,'end_f':end,'in_overlap_f':overlap,'out_overlap_f':0,'kind':{'as_is':'generated','reference':'generated','source_map':'generated'}.get(picture['kind'],picture['kind']),'layout':scene['layout'],'depth_hint':scene['visual']['depth_hint'],**{key:files[key] for key in ('image','depth','fg','bg','shadow','background_video')},'camera':{**scene['camera'],'subject_center':files['subject_center']},'transition_in':{'type':transition,'frames':overlap},'text_stack':scene['text_stack'],'words':scene_words,'beat_ids':scene['beat_ids']})
+    for scene in scenes:
+        if assets[scene['id']].get('map_images'):scene['map_images']=assets[scene['id']]['map_images']
+        if assets[scene['id']].get('map_video'):scene['map_video']=assets[scene['id']]['map_video']
+        if pictures[scene['id']].get('image_fit'):scene['image_fit']=pictures[scene['id']]['image_fit']
+        card=next((s.get('guide_card') for s in plan['scenes'] if s['id']==scene['id']),None)
+        if card:scene['guide_card']=card
     format_name=ctx.config.video.formats[0];dimensions=getattr(ctx.config.video,format_name)
     manifest={'job_id':ctx.job_id,'fps':fps,'width':dimensions.width,'height':dimensions.height,'duration_frames':duration,'format':format_name,'style':{key:visual_style.get(key,{}) for key in ('colors','fonts','captions','text3d','camera','transitions')},'scenes':scenes}
     manifest['fonts']=fonts
@@ -85,6 +91,15 @@ def build_manifest(ctx: JobContext,*,warnings: list[str] | None = None) -> dict[
     for scene in scenes:
         scene['text_stack']=schedule_text_items(scene,manifest['words'],fps,text_settings['enter_frames'],text_settings['exit_frames'])
     manifest['style']['motion']=motion
+    from guideforge.car_guide import policy
+    guide=policy(ctx.style)
+    if guide:
+        guide=dict(guide)
+        guide['game_label']=stage_json(ctx,'understand','json').get('game_context','GTA')
+        manifest['style']['guide']=guide
+        for scene in scenes:
+            if scene.get('map_images') and (scene['end_f']-scene['start_f'])/fps<len(scene['map_images'])*guide['map_hold_seconds']:
+                warnings.append('Map views have less hold time than the profile requests; inspect this sequence during review.')
     if background:manifest['style']['background']={'active':background}
     manifest['render_scale']=ctx.render_scale
     public=ctx.stage_dir('render')/'public'

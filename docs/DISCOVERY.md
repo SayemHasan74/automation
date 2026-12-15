@@ -1,30 +1,13 @@
-# Find ideas without making automatic posts
+# Daily sources and covered topics
 
-`config/discovery.json` starts with empty `profiles` and `searches` lists. Put channel/profile/playlist URLs in profiles and plain YouTube search phrases in searches. The bot and CLI write machine-specific overrides to ignored `config/local_discovery.json`; those lists replace the corresponding committed lists.
+Discovery profiles are objects with `url` and `style`; searches use `query` and `style`. Older string entries are accepted as style `auto`. Machine-specific changes are written to ignored `config/local_discovery.json`.
 
-```sh
-python run.py sources list
-python run.py sources add https://www.youtube.com/@YOUR_CHANNEL
-python run.py sources remove 1
-python run.py searches add "GTA Online route guide"
-python run.py searches list
-python run.py searches remove 1
-python run.py discover --dry-run
-python run.py discover --limit 5
-```
+Use `python run.py sources add URL car-guide`, `sources style 1 update-news`, or `searches add "GTA car location" car-guide`. Lists show the style. Telegram equivalents are `/source add URL [STYLE]`, `/source style N NAME`, `/search add QUERY [STYLE]`, and `/search style N NAME`. Without a trailing style, a search keeps its whole query.
 
-Telegram equivalents are `/sources`, `/source add URL`, `/source remove N`, `/search add QUERY`, `/search remove N`, and `/discover`. Discovery alone never creates jobs in the CLI. Telegram shows candidates as saved ideas with Make buttons, leaving the choice to you.
+`python run.py mychannel add URL` registers one of your own channels. Use `mychannel list`, `remove N`, or `sync`. Telegram has the same `/mychannel` actions. Sync reads up to 300 titles per channel using flat extraction; it does not download every video. It also runs with the daily backup.
 
-Each source is listed flat with yt-dlp, using the same cookie-file-over-browser preference as downloads. A failing source is logged and skipped. Searches use YouTube's date-ordered search. Filters remove old or long videos, low-view candidates, missing GTA keywords, excluded terms and sources already present in ideas, jobs or seen sources. Unknown upload dates receive no recency bonus; missing views count as zero. Score combines log views, recency and a known like ratio. Optional Codex picking falls back to that order on failure.
+Created job titles and posted titles are remembered in `known_topics`. A source summary is recorded at creation; the actual script title is added when available. Discovery first compares title words against all known titles with a Jaccard overlap threshold of 0.6. It then compares remaining candidates in groups of forty against the 200 most recent known titles using the topic_dedupe task. Untrusted titles are delimited as data.
 
-The daily schedule runs inside the bot, not in a separate system scheduler. It checks Asia/Dhaka by default every thirty seconds, applies the weekday/catch-up settings, records one run per day and queues at most the configured number of jobs within the remaining daily video quota. These jobs stop at review. A missed run outside the catch-up window is not made up automatically.
+The model cannot discard more than seventy percent of that remaining list. If it tries, the highest-scored proposed duplicates are kept and a warning explains why. Failure of that model pass warns and keeps candidates. `python run.py discover --dry-run --show-dropped` shows excluded titles and reasons.
 
-```sh
-python run.py schedule status
-python run.py schedule time 19:00
-python run.py schedule on
-python run.py schedule off
-python run.py schedule run-now
-```
-
-The running bot reloads configuration within a minute. Run-now also respects the once-per-day record. With empty sources, real discovery finds nothing; add sources before enabling the schedule. Set `discovery.enabled` false to prevent scheduled discovery without deleting your lists.
+Manual creation only warns about a similar available title or summary; it never blocks on topic similarity. Exact source-URL duplicate protection is unchanged and still supports `--force`. Source styles follow each candidate into the daily job's saved choice, and the daily message explains the style and reason. Every daily video still waits for human review; none is automatically published.

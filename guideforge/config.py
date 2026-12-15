@@ -12,6 +12,7 @@ from guideforge.paths import repo_root
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 class App(Strict):
+    tool_search_paths: list[str] = Field(default_factory=list)
     timezone: str
     language: str
     data_dir: str
@@ -26,6 +27,9 @@ class Video(Strict):
     target_seconds: int = Field(gt=0)
     max_seconds: int = Field(gt=0)
 class Models(Strict):
+    style_pick: str = ""
+    media_match: str = ""
+    topic_dedupe: str = ""
     default: str = ""
     understand: str = ""
     factcheck: str = ""
@@ -71,6 +75,8 @@ class TTS(Strict):
     align_fallback: bool = True
     sample_rate: int = Field(default=48000, gt=0)
 class Style(Strict):
+    auto_pick: bool = False
+    default_profile: str = ""
     active: str
 class Platforms(Strict):
     enabled: list[str]
@@ -109,17 +115,22 @@ class Understand(Strict):
     max_key_frames: int = Field(default=12, ge=0)
     require_gta: bool = True
 class Cleanup(Strict):
+    keep_job_days: int = Field(default=30,ge=0)
     keep_source_days: int = Field(default=7, ge=0)
 class Factcheck(Strict):
     enabled: bool = True
     use_search: bool = True
     allow_unverified_high_confidence: bool = True
     min_usable_claims: int = Field(default=3, ge=0)
+    min_usable_claims_by_style: dict[str, int] = Field(default_factory=dict)
     max_claims: int = Field(default=12, gt=0)
 class Script(Strict):
     words_per_second: float = Field(default=2.6, gt=0)
     tolerance: float = Field(default=0.15, ge=0, lt=1)
+    repair_attempts: int = Field(default=3, ge=0, le=5)
+    allow_longer_by_style: list[str] = Field(default_factory=lambda: ["car-guide"])
     min_tips: int = Field(default=3, ge=1)
+    min_tips_by_style: dict[str, int] = Field(default_factory=dict)
     max_tips: int = Field(default=5, ge=1)
     max_hook_words: int = Field(default=12, gt=0)
     banned_openers: list[str] = Field(default_factory=lambda: ["hey","hi","hello","what's up","whats up","welcome","guys","so today","in this video","today i","today we"])
@@ -128,6 +139,7 @@ class ScenePlan(Strict):
     min_scenes: int = Field(default=5, gt=0)
     max_scenes: int = Field(default=12, gt=0)
     max_scene_sec: float = Field(default=8, gt=0)
+    max_scene_sec_by_style: dict[str,float] = Field(default_factory=lambda: {"car-guide":12})
     min_scene_sec: float = Field(default=1.5, gt=0)
     max_text_items: int = Field(default=3, ge=0)
     max_text_words: int = Field(default=4, gt=0)
@@ -172,6 +184,8 @@ class Render(Strict):
     depth_segments: tuple[int,int] = (96,170)
     keep_public: bool = False
 class Audio(Strict):
+    music_avoid_repeat_last: int = Field(default=3,ge=0)
+    music_analyze_on_add: bool = True
     target_lufs: float = -14
     true_peak: float = -1.5
     duck_db: float = -14
@@ -190,6 +204,15 @@ class QC(Strict):
     min_seconds: float = Field(default=8, ge=0)
     auto_gain_fix: bool = True
 class Feedback(Strict):
+    rate_step: int = 8
+    rate_min: int = -50
+    rate_max: int = 50
+    pitch_step_hz: int = 2
+    pitch_min_hz: int = -20
+    pitch_max_hz: int = 20
+    volume_step_db: float = 3
+    music_min_db: float = -60
+    music_max_db: float = 0
     max_actions: int = Field(default=6, gt=0)
     max_rules: int = Field(default=40, gt=0)
     rule_max_chars: int = Field(default=200, gt=0)
@@ -234,7 +257,39 @@ class Publish(Strict):
     modes: PublishModes = Field(default_factory=PublishModes)
     allow_public: bool = False
     youtube: YouTube = Field(default_factory=YouTube)
+class Media(Strict):
+    max_images_per_job: int = Field(default=40,gt=0)
+    max_image_mb: float = Field(default=10,gt=0)
+    frame_candidates_per_second: float = Field(default=2,gt=0)
+    frame_default_count: int = Field(default=8,gt=0)
+    as_is_requires_own_flag: bool = True
+    blur_fill_crop_limit: float = Field(default=.35,ge=0,le=1)
+class Dashboard(Strict):
+    notifications: bool = False
+    enabled: bool = True
+    host: str = "127.0.0.1"
+    port: int = Field(default=8765,ge=1,le=65535)
+    max_upload_mb: float = Field(default=1024,gt=0)
+    sse_poll_ms: int = Field(default=300,ge=10)
+    sse_heartbeat_sec: float = Field(default=15,gt=0)
+    terminal_ring_lines: int = Field(default=2000,ge=1)
+    terminal_max_mb: float = Field(default=50,gt=0)
+    open_browser_on_start: bool = False
+class Activity(Strict):
+    messages_file: str = "config/activity_messages.json"
+    heartbeat_after_sec: float = Field(default=15,gt=0)
+    progress_min_interval_ms: int = Field(default=500,ge=0)
+    stage_weights: dict[str,float] = Field(default_factory=lambda:dict(zip("ingest transcribe understand research_factcheck script scene_plan voice visuals render qc packaging review_gate publish".split(),[3,4,4,3,4,3,5,25,30,5,3,0,3])))
+class Recovery(Strict):
+    enabled: bool = True
+    max_attempts_per_stage: int = Field(default=5,ge=0,le=20)
+    max_attempts_per_job: int = Field(default=20,ge=0,le=100)
+
 class Config(Strict):
+    recovery: Recovery = Field(default_factory=Recovery)
+    dashboard: Dashboard = Field(default_factory=Dashboard)
+    activity: Activity = Field(default_factory=Activity)
+    media: Media = Field(default_factory=Media)
     bot: Bot = Field(default_factory=Bot)
     discovery: DiscoveryConfig = Field(default_factory=DiscoveryConfig)
     packaging: Packaging = Field(default_factory=Packaging)
@@ -330,4 +385,6 @@ class PlatformSpec(Strict):
 
 def get_platform_specs(root: Path | None = None) -> dict[str, dict[str, Any]]:
     data = json.loads(((root or repo_root()) / "config/platforms.json").read_text(encoding="utf-8"))
+    local=(root or repo_root())/'config/local_platforms.json'
+    if local.is_file():data=merge(data,json.loads(local.read_text(encoding='utf-8')))
     return {name: PlatformSpec.model_validate(spec).model_dump(exclude_none=True) for name,spec in data.items()}

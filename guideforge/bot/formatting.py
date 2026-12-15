@@ -20,10 +20,16 @@ Send a link to save an idea. /make LINK [notes] makes a video.
 /ideas, /dismiss N, /status, /queue, /stop, /pause, /resume, /limits
 /new, /notes TEXT, /script TEXT, /style NAME, /jobmodel NAME, /draft, /go, /dropdraft
 /redo JOB feedback, /cancelredo, /remember RULE, /versions JOB, /use JOB STAGE VERSION
-/models, /models set TASK NAME, /models choices, /style default NAME, /stylefrom LINK
-/preview JOB [SCENE], /bg, /bg set FILE, /font heading|body FILE, /assets
+/models, /models set TASK NAME, /models choices, /style (buttons), /style default NAME
+Photo/album/video caption: /stylefrom NAME; screenshots describe the look only
+/preview JOB [SCENE], /bg, /bg set FILE, /voice NAME, /music [FILE|MOOD], /font heading|body FILE, /assets
+With a draft open, these choices apply to that video. Photos attach as scenes.
+Photo captions: /restyle or /reference. Video caption: /frames [COUNT]
+/media, /media remove N, /media mode N MODE, /media scene N SCENE
 Upload assets with /bgadd, /musicadd MOOD, /sfxadd NAME or /fontadd captions.
 /schedule, /schedule on|off, /schedule time HH:MM, /schedule now
-/sources, /source add URL, /source remove N, /search add QUERY, /search remove N, /discover
-/version, /update
+/sources, /source add URL [STYLE], /source remove N, /source style N NAME
+/search add QUERY [STYLE], /search remove N, /search style N NAME, /discover
+/mychannel add URL, /mychannel remove N, /mychannel list, /mychannel sync
+/dashboard, /version, /update
 Nothing is published without your approval. Export is the default.'''

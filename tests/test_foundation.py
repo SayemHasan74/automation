@@ -27,7 +27,7 @@ def test_migrations(workspace: Any) -> Any:
     db=database(root)
     try:
         migrate(db); migrate(db)
-        assert db.execute('SELECT count(*) FROM schema_migrations').fetchone()[0]==2
+        assert db.execute('SELECT count(*) FROM schema_migrations').fetchone()[0]==4
         assert db.execute('PRAGMA foreign_keys').fetchone()[0]==1
         assert db.execute('PRAGMA journal_mode').fetchone()[0]=='wal'
     finally: db.close()
@@ -77,7 +77,8 @@ def test_resume_counters_and_style(workspace: Any) -> Any:
     style.write_text(style.read_text(encoding='utf-8')+'\n- Keep each tip concrete.\n',encoding='utf-8')
     run_job(job,config=cfg,root=root,stages=stages)
     assert all(counts[n]==1 for n in ['ingest','transcribe','understand','research_factcheck'])
-    assert all(counts[s.name]==2 for s in stages[4:12])
+    assert all(counts[s.name]==2 for s in stages[4:12] if s.uses_style)
+    assert counts['qc']==counts['review_gate']==1
     assert not (root/'data/jobs'/job/'01_ingest/v2').exists()
     assert (root/'data/jobs'/job/'05_script/v2/.done').exists()
 
@@ -90,7 +91,8 @@ def test_version_invalidates_downstream(workspace: Any) -> Any:
     stages[2].version='2'
     run_job(job,config=cfg,root=root,stages=stages)
     assert counts['ingest']==counts['transcribe']==1
-    assert all(counts[s.name]==2 for s in stages[2:12])
+    assert counts['understand']==2
+    assert all(counts[s.name]==1 for s in stages[3:12])  # identical primary content stays reusable
 
 
 def test_failure_resume_and_transient_retry(workspace: Any) -> Any:

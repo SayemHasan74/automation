@@ -17,7 +17,8 @@ class YtdlpDiscovery:
         options={'quiet':True,'no_warnings':True,'extract_flat':True,'skip_download':True,'playlistend':cfg.discovery.per_source_limit,'socket_timeout':cfg.download.socket_timeout_sec,'retries':cfg.download.retries}
         if cfg.download.cookies_file:options['cookiefile']=str(self.root/Path(cfg.download.cookies_file).expanduser())
         elif cfg.download.cookies_from_browser:options['cookiesfrombrowser']=(cfg.download.cookies_from_browser,)
-        for source in [*listing['profiles'],*[f'ytsearchdate{cfg.discovery.per_source_limit}:{query}' for query in listing['searches']]]:
+        for item in [*listing['profiles'],*[{'url':f"ytsearchdate{cfg.discovery.per_source_limit}:{query['query']}",'style':query['style']} for query in listing['searches']]]:
+            source=item['url']
             try:
                 with yt_dlp.YoutubeDL(options) as downloader:info=downloader.extract_info(source,download=False)
                 for entry in (info or {}).get('entries',[]) or []:
@@ -25,7 +26,7 @@ class YtdlpDiscovery:
                     url=entry.get('webpage_url') or entry.get('url')
                     if not url:continue
                     if not url.startswith(('http://','https://')):url='https://www.youtube.com/watch?v='+url
-                    meta={key:entry.get(key) for key in ('uploader','view_count','like_count','duration','upload_date','description')};meta['source']=source
+                    meta={key:entry.get(key) for key in ('uploader','view_count','like_count','duration','upload_date','description')};meta['source']=source;meta['source_style']=item.get('style','auto')
                     result.append(Candidate(url,entry.get('title') or '',0,meta))
             except Exception:self.logger.warning('One discovery source failed; continuing with the others')
         return result

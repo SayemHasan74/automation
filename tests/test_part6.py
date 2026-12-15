@@ -62,7 +62,7 @@ def test_prompt_builder(workspace: Any) -> None:
     scene={'visual':{'source':'map_style','image_prompt':' roads, , water  ,'}}
     prompt,negative=build_prompt(scene,{'image_style':{'look':'','avoid':'logo, ,'}},cfg.images.source_prompt_prefix,'text,  letters')
     assert prompt=='top-down stylized map illustration, clean shapes, roads, water'
-    assert negative=='logo, text, letters'
+    assert negative.startswith('logo, text, letters') and 'plastic skin' in negative
     assert '{{' not in prompt
 
 

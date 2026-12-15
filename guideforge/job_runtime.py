@@ -28,6 +28,8 @@ def open_job(job_id: str, *, config: Config | None = None, root: Path | None = N
             cfg.providers.depth='fake' if cfg.providers.image=='fake' else current.providers.depth
         job_dir=data/'jobs'/job_id;logger=setup_logging(data,job_dir)
         style,_=load_style(root/'style',cfg.style.active)
+        from guideforge.job_overrides import effective_style
+        style=effective_style(style,job_dir)
         render_scale=1.0
         available = registry()
         providers: dict[str,Any] = {}

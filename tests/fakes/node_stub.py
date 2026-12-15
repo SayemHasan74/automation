@@ -7,6 +7,14 @@ from pathlib import Path
 
 
 def main() -> int:
+    if os.environ.get('STUB_NODE_STREAM'):
+        import threading
+        def out() -> None:
+            for i in range(100):print('concurrent stdout '+str(i),flush=True)
+            sys.stdout.buffer.write(b'bad utf8: \xff\n');sys.stdout.buffer.flush()
+        def err() -> None:
+            for i in range(100):print('concurrent stderr '+str(i),file=sys.stderr,flush=True)
+        a=threading.Thread(target=out);b=threading.Thread(target=err);a.start();b.start();a.join();b.join();return 0
     args=sys.argv[1:];record=Path(os.environ['STUB_NODE_RECORD'])
     records=json.loads(record.read_text(encoding='utf-8')) if record.exists() else []
     records.append(args);record.write_text(json.dumps(records),encoding='utf-8')

@@ -33,7 +33,7 @@ def path_size(path: Path) -> int:
     return sum(p.stat().st_size for p in path.rglob('*') if p.is_file() and not p.is_symlink()) if path.is_dir() else path.stat().st_size
 
 
-def cleanup(data: Path, db: sqlite3.Connection, days: int, *, dry_run: bool) -> tuple[list[Path],int]:
+def cleanup(data: Path, db: sqlite3.Connection, days: int, *, dry_run: bool,keep_job_days: int = 30) -> tuple[list[Path],int]:
     files=cleanup_candidates(data,db,days)
     size=sum(path_size(path) for path in files)
     if not dry_run:
@@ -42,4 +42,13 @@ def cleanup(data: Path, db: sqlite3.Connection, days: int, *, dry_run: bool) -> 
                 shutil.rmtree(path)
             else:
                 path.unlink()
+    from datetime import datetime,timedelta,timezone
+    cutoff=(datetime.now(timezone.utc)-timedelta(days=keep_job_days)).isoformat()
+    old_jobs=[r[0] for r in db.execute('SELECT id FROM jobs WHERE created_at<?',(cutoff,))]
+    log_files=[data/'jobs'/job/name for job in old_jobs for name in ('activity.jsonl','terminal.log','job.log') if (data/'jobs'/job/name).is_file()]
+    files.extend(log_files);size+=sum(p.stat().st_size for p in log_files)
+    if not dry_run:
+        for file in log_files:file.unlink(missing_ok=True)
+        with db:
+            db.execute('DELETE FROM events WHERE ts<?',(cutoff,));db.execute('DELETE FROM stage_runs WHERE COALESCE(finished_at,started_at)<?',(cutoff,))
     return files,size
