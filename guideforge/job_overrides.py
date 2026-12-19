@@ -12,7 +12,7 @@ from guideforge.platform_utils import atomic_text
 
 
 def set_job_overrides(job_id: str, *, config: Config | None = None,root: Path | None = None,**overrides: Any) -> dict:
-    allowed={'style','model','voice','rate','pitch','bg','background','music','font_heading','font_body'}
+    allowed={'style','model','instruct','voice','rate','pitch','bg','background','music','font_heading','font_body'}
     if set(overrides)-allowed:raise GuideForgeError('Unknown job override: '+', '.join(set(overrides)-allowed))
     root=root or repo_root();config=config or get_config();data=ensure_data(config,root);db=connect(data/'guideforge.db');migrate(db)
     try:
@@ -32,7 +32,7 @@ def set_job_overrides(job_id: str, *, config: Config | None = None,root: Path | 
             if proposed['music'] not in load_vocab(root)['music_moods'] and proposed['music'] not in {p.name for p in asset_files('music',root)}:raise GuideForgeError('Music must be an installed track or supported mood')
         voice=proposed.get('voice',{})
         voice=dict(voice) if isinstance(voice,dict) else {'voice':voice} if voice else {}
-        for key in ('rate','pitch'):
+        for key in ('rate','pitch','instruct'):
             if key in proposed:voice[key]=proposed[key]
         if voice:
             import re

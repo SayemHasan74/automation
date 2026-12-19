@@ -21,11 +21,12 @@ from guideforge.providers.base import Word
 
 def voice_settings(config: object, style: dict) -> dict[str,str]:
     override=style.get('voice.json',{})
-    return {key:override.get(key) or getattr(config.tts,key) for key in ('voice','rate','pitch','volume')}
+    from guideforge.providers.tts.local import migrate_voice
+    return {'voice':migrate_voice(override.get('speaker') or override.get('voice') or config.tts.voice),'instruct':override.get('instruct') or config.tts.instruct}
 
 
 def cache_key(provider: str, settings: dict[str,str], spoken: str) -> str:
-    values=[provider,*(settings[key] for key in ('voice','rate','pitch','volume')),spoken]
+    values=[provider,*(settings.get(key,'') for key in ('voice','instruct','model','backend','mode','speed')),spoken]
     return hashlib.sha256(json.dumps(values,ensure_ascii=False,separators=(',',':')).encode('utf-8')).hexdigest()
 
 
@@ -34,7 +35,7 @@ def register(registry: StageRegistry) -> None:
     class VoiceStage(Stage):
         name='voice'
         order=7
-        version='3'
+        version='7'
         reads=['script','scene_plan']
         uses_style=True
         uses_llm=False
@@ -44,16 +45,17 @@ def register(registry: StageRegistry) -> None:
             script=stage_json(ctx,'script','json');plan=stage_json(ctx,'scene_plan','json')
             settings=voice_settings(ctx.config,ctx.style);cfg=ctx.config.tts
             override=ctx.job_dir/'voice_override.json'
-            if override.is_file():settings.update(read_json(override))
+            if override.is_file():settings.update({key:value for key,value in read_json(override).items() if key in {'voice','instruct'}})
             folder=ctx.stage_dir(self.name);cache=ctx.job_dir.parent.parent/'cache/tts';cache.mkdir(parents=True,exist_ok=True)
             beat_folder=folder/'beats';beat_folder.mkdir(exist_ok=True)
             clips=[];local_words={};methods={};warnings=[];hits=0;files={};used_names=set()
-            full_text=' '.join(beat['text'].strip() for beat in script['beats'])
-            continuous_beat={'id':'continuous','text':full_text}
-            for part_index,beat in enumerate([continuous_beat],1):
-                ctx.progress(i=part_index,n=1)
+            local_provider=ctx.providers['tts']
+            if hasattr(local_provider,'prepare_script'):
+                texts=[expand_pronunciation(beat['text'],ctx.style.get('pronunciation.json',{}))[0] for beat in script['beats']]
+                local_provider.prepare_script(texts,folder,settings)
+            for beat in script['beats']:
                 spoken,expected=expand_pronunciation(beat['text'],ctx.style.get('pronunciation.json',{}))
-                key=cache_key(ctx.config.providers.tts,settings,spoken)
+                key=cache_key(ctx.config.providers.tts,{**settings,'model':cfg.model_path,'backend':'piper','mode':cfg.mode,'speed':cfg.speed},spoken)
                 audio_path=cache/f'{key}.wav';metadata=cache/f'{key}.json'
                 cached=None
                 if audio_path.is_file() and metadata.is_file():
@@ -92,7 +94,7 @@ def register(registry: StageRegistry) -> None:
                     if method=='estimated':warnings.append(f"{beat['id']}: word timings estimated")
                 aligned=align_words(expected,timed,duration_ms=length)
                 words=to_script_words(expected,aligned,beat['text'].split())
-                trimmed,removed=trim_wave(frames,cfg.sample_rate);trimmed_ms=duration_ms(trimmed,cfg.sample_rate)
+                trimmed,removed=(frames,0) if hasattr(local_provider,'prepare_script') else trim_wave(frames,cfg.sample_rate);trimmed_ms=duration_ms(trimmed,cfg.sample_rate)
                 previous_end=0
                 for index,word in enumerate(words):
                     word['start_ms']=max(previous_end,min(max(0,word['start_ms']-removed),trimmed_ms-(len(words)-index)))
@@ -103,18 +105,7 @@ def register(registry: StageRegistry) -> None:
                 used_names.add(name);path=beat_folder/f'{name}.wav';write_wave(path,trimmed,cfg.sample_rate)
                 files[f"beat_{beat['id']}"]=path.relative_to(folder).as_posix()
                 clips.append((beat['id'],trimmed));local_words[beat['id']]=words;methods[beat['id']]=method
-            frames,_,_=concatenate(clips,cfg.sample_rate,cfg.lead_in_ms,0,cfg.tail_ms,'continuous')
-            # Preserve one uninterrupted waveform; derive beat boundaries from aligned words.
-            aligned_words=local_words.pop('continuous');method=methods.pop('continuous')
-            beats=[];gaps={};offset=0
-            for item in script['beats']:
-                count=len(item['text'].split());selected=aligned_words[offset:offset+count]
-                if len(selected)!=count or not selected:raise ValidationFailure(['Could not align continuous narration to script beats'])
-                start=cfg.lead_in_ms+selected[0]['start_ms'];end=cfg.lead_in_ms+selected[-1]['end_ms']
-                beats.append({'id':item['id'],'start_ms':start,'end_ms':end});gaps[item['id']]=0
-                local_words[item['id']]=[{**word,'start_ms':cfg.lead_in_ms+word['start_ms']-start,'end_ms':cfg.lead_in_ms+word['end_ms']-start} for word in selected]
-                methods[item['id']]=method;offset+=count
-            if offset!=len(aligned_words):raise ValidationFailure(['Continuous narration word alignment does not match the script'])
+            frames,beats,gaps=concatenate(clips,cfg.sample_rate,cfg.lead_in_ms,0 if hasattr(local_provider,'prepare_script') else cfg.beat_gap_ms,cfg.tail_ms,script['beats'][0]['id'])
             total=duration_ms(frames,cfg.sample_rate)
             if total>ctx.config.video.max_seconds*1000:
                 raise ValidationFailure([f'video.max_seconds={ctx.config.video.max_seconds} exceeded: narration is {total/1000:.2f}s; shorten the script'])
@@ -127,6 +118,7 @@ def register(registry: StageRegistry) -> None:
                 emphasis={normalize_token(word) for word in lookup[beat['id']]['emphasis_words']}
                 for word in local_words[beat['id']]:
                     words.append({**word,'start_ms':word['start_ms']+beat['start_ms'],'end_ms':word['end_ms']+beat['start_ms'],'beat_id':beat['id'],'scene_id':scene_by_beat[beat['id']],'emphasis':normalize_token(word['word']) in emphasis})
+            warnings.extend(getattr(ctx.providers['tts'],'warnings',[]))
             write_wave(folder/'narration.wav',frames,cfg.sample_rate)
             timeline={'duration_ms':total,'sample_rate':cfg.sample_rate,'beats':beats,'scenes':scenes}
             info={'provider':ctx.config.providers.tts,**settings,'align_method':methods,'cache_hits':hits}

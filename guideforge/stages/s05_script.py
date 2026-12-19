@@ -51,7 +51,7 @@ def register(registry: StageRegistry) -> None:
             identity=understanding.get('vehicle_identity',{})
             from guideforge.car_evidence import narration_settings
             narration_policy=narration_settings(ctx.style,understanding)
-            name=narration_policy.get('source_vehicle_name','')
+            name=narration_policy.get('source_vehicle_name','') if narration_policy.get('subject_scope')!='other' else ''
             claims=stage_json(ctx,'research_factcheck','claims')
             fake=ctx.config.llm.provider=='fake'
             cfg=validation_config(ctx.config,fake)
@@ -93,6 +93,7 @@ def register(registry: StageRegistry) -> None:
                     prompt+='\nAnalysis summary:\n'+wrap_untrusted('analysis summary',understanding.get('summary',''))
                     prompt+='\nSource vehicle identity, separate from promotional/availability claims:\n'+wrap_untrusted('vehicle identity',json.dumps(identity,ensure_ascii=False))
                     prompt+='\nSource map area and real navigational landmarks (name the area aloud if present; otherwise use the configured unnamed-area phrase):\n'+wrap_untrusted('map location',json.dumps(understanding.get('map_location',{}),ensure_ascii=False))
+                    prompt+='\nSelected subject scope and vehicles (cover every selected vehicle, and use only the requested focus): '+json.dumps({'scope':understanding.get('subject_scope'),'vehicles':understanding.get('vehicle_identities',[])},ensure_ascii=False)
                     if name:prompt+='\nThe opening MUST include this source-supported vehicle name: '+name+'. Use inspired by / inspired car for a real-life inspiration, never claim an actual licensed real-world vehicle is in the game. Do not silently replace a readable source name with this car.'
                 evidence=[ctx.stage_dir('understand')/frame['file'] for frame in frames[:cfg.llm.max_images]]
                 prompt+='\nAttached images are actual source gameplay frames. Image order and content: '+json.dumps([{'image':index+1,'moment':frame['description'],'time_s':frame['time_s']} for index,frame in enumerate(frames[:cfg.llm.max_images])],ensure_ascii=False)+'\nUse these to describe the supported approach and interactions concretely. Do not infer an unverified car model, price or availability.'

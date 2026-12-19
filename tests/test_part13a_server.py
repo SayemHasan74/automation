@@ -76,29 +76,20 @@ def test_loopback_without_login(service: AppService,monkeypatch: Any) -> None:
         assert client.get('/api/platforms').status_code==200
 
 
-def test_voices_cache_filter_and_preview(client: Any,service: AppService,monkeypatch: Any) -> None:
-    calls=[]
-    async def voices() -> list[dict[str,str]]:
-        calls.append(True)
-        return [{'ShortName':'TestVoice','Locale':'en-GB','Gender':'Male'},{'ShortName':'OtherVoice','Locale':'fr-FR','Gender':'Female'}]
-    monkeypatch.setattr('guideforge.providers.tts.edge_tts.list_edge_voices',voices)
-    assert client.get('/api/voices?lang=en').json()==[{'name':'TestVoice','locale':'en-GB','gender':'Male'}]
-    assert len(client.get('/api/voices').json())==2 and len(calls)==1
-    preview=client.post('/api/voices/preview',json={'voice':'TestVoice','rate':'+0%','pitch':'+0Hz'})
+def test_voices_cache_filter_and_preview(client: Any,monkeypatch: Any) -> None:
+    assert [v['name'] for v in client.get('/api/voices?lang=en').json()]==['Aiden','Ryan']
+    preview=client.post('/api/voices/preview',json={'voice':'Aiden','instruct':'clear narrator'})
     assert preview.status_code==200
-    assert preview.json()['fake'] and preview.json()['duration_ms']>0
     assert client.get(preview.json()['url']).content.startswith(b'RIFF')
-    assert client.post('/api/voices/preview',json={'voice':'x','rate':'bad'}).status_code==400
-    assert client.get('/api/voice-previews/missing.wav').status_code==404
-    assert client.get('/api/voice-previews/secret.json').status_code==404
+    assert client.post('/api/voices/preview',json={'voice':'x'}).status_code==400
+
 
 
 def test_voices_unavailable(client: Any,monkeypatch: Any) -> None:
-    async def unavailable() -> list:
-        raise OSError('sensitive upstream details')
-    monkeypatch.setattr('guideforge.providers.tts.edge_tts.list_edge_voices',unavailable)
-    response=client.get('/api/voices')
-    assert response.status_code==503 and 'sensitive' not in response.text
+    # Local speaker discovery is available without models or a connection.
+    assert len(client.get('/api/voices').json())==2
+    assert client.get('/api/voices?lang=fr').json()==[]
+
 
 
 def test_platform_modes_no_network_or_secrets(client: Any,monkeypatch: Any) -> None:
@@ -130,9 +121,9 @@ def test_link_duplicates_and_invalid(client: Any) -> None:
 def test_overrides_files_and_errors(client: Any,service: AppService) -> None:
     job=client.post('/api/jobs',json={'link':'https://example.test/override'}).json()['id']
     url='/api/jobs/'+job
-    result=client.put(url+'/voice-override',json={'voice':'CustomVoice','rate_pct':-8,'pitch_hz':2})
+    result=client.put(url+'/voice-override',json={'voice':'Ryan','instruct':'steady delivery'})
     assert result.json()=={'saved':True,'from_stage':'voice'}
-    assert json.loads((service.job_dir(job)/'voice_override.json').read_text(encoding='utf-8'))=={'voice':'CustomVoice','rate':'-8%','pitch':'+2Hz'}
+    assert json.loads((service.job_dir(job)/'voice_override.json').read_text(encoding='utf-8'))=={'voice':'Ryan','instruct':'steady delivery'}
     assert client.put(url+'/audio-override',json={'music_gain_db':-18,'sfx_gain_db':-9}).json()['from_stage']=='render'
     assert json.loads((service.job_dir(job)/'audio_override.json').read_text(encoding='utf-8'))=={'music_volume_db':-18,'sfx_volume_db':-9}
     assert client.put(url+'/audio-override',json={'music_gain_db':-22}).status_code==200

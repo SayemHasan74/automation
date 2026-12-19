@@ -1,4 +1,3 @@
-import json
 import logging
 import sqlite3
 from dataclasses import dataclass, field
@@ -55,6 +54,8 @@ class JobContext:
         if match:self.progress(percent=float(match[1]))
 
     def complete(self, task: str, prompt: str, *, schema: dict | None = None, images: list[Path] | None = None, search: bool = False) -> LLMResult:
+        from guideforge.job_instructions import with_job_instruction
+        prompt = with_job_instruction(prompt,self.job_dir,self.style)
         provider = self.providers.get("llm")
         if provider is None:
             raise LLMError("LLM provider is not configured for this job")

@@ -72,11 +72,9 @@ def doctor(config: Config, console: Console, *, root: Path | None = None,checks:
         row('PASS','yt-dlp',version('yt-dlp'))
     except Exception:
         row('WARN','yt-dlp','python -m pip install -U yt-dlp')
-    try:
-        import edge_tts
-        row('PASS','edge_tts','Imports successfully')
-    except Exception:
-        row('WARN','edge_tts','python -m pip install edge-tts')
+    from guideforge.providers.tts.preflight import status as tts_status
+    tts=tts_status(config)
+    row('PASS' if tts['available'] else 'WARN','Local TTS',str(tts))
     from guideforge.platform_utils import prepare_cuda_dlls
     dll_handles = prepare_cuda_dlls()
     try:
@@ -202,6 +200,7 @@ def parser() -> argparse.ArgumentParser:
     use_style=styles.add_parser('use');use_style.add_argument('id');use_style.add_argument('name')
     new=styles.add_parser('new');new.add_argument('name');new.add_argument('--from',dest='copy_source',default='default')
     voices=commands.add_parser('voices').add_subparsers(dest='action')
+    voices.add_parser('prepare')
     listing=voices.add_parser('list');listing.add_argument('--lang');listing.add_argument('--gender',choices=['Male','Female'])
     preview=voices.add_parser('preview');preview.add_argument('voice');preview.add_argument('--text',default='Here is the secret spot most players miss in GTA six.');preview.add_argument('--rate',default='+0%');preview.add_argument('--pitch',default='+0Hz')
     setting=voices.add_parser('set');setting.add_argument('voice');setting.add_argument('--style')
@@ -342,7 +341,6 @@ def main(argv: list[str] | None = None) -> int:
         config = get_config()
         if args.command=='manage':
             from guideforge.service import AppService
-            import json
             body=json.loads(args.body_file.read_text(encoding='utf-8')) if args.body_file else {}
             console.print_json(data=AppService(config).admin(args.operation,body))
             return 0

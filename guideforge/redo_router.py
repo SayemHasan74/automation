@@ -26,16 +26,9 @@ def route_feedback(text: str, classified: list[dict] | None = None) -> dict[str,
 
 
 def voice_override(text: str,current: dict,config: Any) -> dict:
-    value=dict(current);lower=text.casefold();cfg=config.feedback
-    rate=int(re.search(r'[+-]?\d+',str(value.get('rate','+0%')))[0]);pitch=int(re.search(r'[+-]?\d+',str(value.get('pitch','+0Hz')))[0])
-    explicit=re.search(r'([+-]\d{1,3})%',lower)
-    if explicit:rate=int(explicit[1])
-    elif 'slower' in lower or 'slow' in lower:rate-=cfg.rate_step
-    elif 'faster' in lower or 'speed up' in lower:rate+=cfg.rate_step
-    if 'higher' in lower:pitch+=cfg.pitch_step_hz
-    elif 'lower' in lower:pitch-=cfg.pitch_step_hz
-    value.update(rate=f'{max(cfg.rate_min,min(cfg.rate_max,rate)):+d}%',pitch=f'{max(cfg.pitch_min_hz,min(cfg.pitch_max_hz,pitch)):+d}Hz')
-    return {key:value[key] for key in ('voice','rate','pitch','volume') if key in value}
+    value={key:item for key,item in current.items() if key in {'voice','instruct'}}
+    value['instruct']=text.strip() or value.get('instruct',config.tts.instruct)
+    return value
 
 
 def audio_override(text: str,current: dict,config: Any) -> dict:

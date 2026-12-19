@@ -37,8 +37,8 @@ def test_routing(text: str,target: str) -> None:
 
 def test_code_steps_and_clamps(workspace: Any) -> None:
     _,cfg=workspace
-    assert voice_override('slower higher',{'rate':'+0%','pitch':'+0Hz'},cfg)=={'rate':'-8%','pitch':'+2Hz'}
-    assert voice_override('slower lower',{'rate':'-50%','pitch':'-20Hz'},cfg)=={'rate':'-50%','pitch':'-20Hz'}
+    assert voice_override('slower higher',{'voice':'Aiden'},cfg)=={'voice':'Aiden','instruct':'slower higher'}
+    assert voice_override('slower lower',{'voice':'Ryan'},cfg)=={'voice':'Ryan','instruct':'slower lower'}
     assert audio_override('quieter music',{'music_volume_db':-59},cfg)['music_volume_db']==-60
     assert audio_override('different music',{},cfg)['music_reroll']==1
 

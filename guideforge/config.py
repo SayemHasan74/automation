@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from guideforge.errors import ConfigError
 from guideforge.paths import repo_root
 
@@ -65,15 +65,29 @@ class Providers(Strict):
     discovery: str
     publish: str
 class TTS(Strict):
+    model_path: str = "data/voice-models/piper-vctk/en_GB-vctk-medium.onnx"
+    instruct: str = "calm, steady, clear documentary narrator"
+    mode: Literal["sentence_group", "single_call"] = "sentence_group"
+    group_chars: int = Field(default=250, ge=100, le=500)
+    speed: float = Field(default=1.15, ge=0.5, le=2.0)
     voice: str
-    rate: str
-    pitch: str
-    volume: str = "+0%"
     beat_gap_ms: int = Field(default=250, ge=0)
     lead_in_ms: int = Field(default=300, ge=0)
     tail_ms: int = Field(default=700, ge=0)
     align_fallback: bool = True
     sample_rate: int = Field(default=48000, gt=0)
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_saved_voice(cls, value: Any) -> Any:
+        if not isinstance(value, dict):return value
+        value=dict(value)
+        # Discard retired speech settings when opening older saved jobs.
+        for key in ("backend","model","cache_dir","kokoro_path","kokoro_voice","rate","pitch","volume"):
+            value.pop(key,None)
+        if not str(value.get("model_path","")).endswith(".onnx") or "northern_english_male" in str(value.get("model_path","")):
+            value.pop("model_path",None)
+        value["voice"]="p237"
+        return value
 class Style(Strict):
     auto_pick: bool = False
     default_profile: str = ""
@@ -286,6 +300,21 @@ class Recovery(Strict):
     max_attempts_per_job: int = Field(default=20,ge=0,le=100)
 
 class Config(Strict):
+    @model_validator(mode='before')
+    @classmethod
+    def migrate_saved_speech(cls, value: Any) -> Any:
+        if isinstance(value,dict):
+            value=dict(value)
+            if isinstance(value.get('providers'),dict):
+                providers=dict(value['providers'])
+                if providers.get('tts') not in {None,'fake','local'}:providers['tts']='local'
+                value['providers']=providers
+            if isinstance(value.get('tts'),dict):
+                from guideforge.providers.tts.local import migrate_voice
+                tts=dict(value['tts']);tts['voice']=migrate_voice(tts.get('voice',''))
+                value['tts']=tts
+        return value
+
     recovery: Recovery = Field(default_factory=Recovery)
     dashboard: Dashboard = Field(default_factory=Dashboard)
     activity: Activity = Field(default_factory=Activity)
@@ -350,7 +379,12 @@ def load_config(root: Path | None = None, overrides: dict[str, Any] | None = Non
                 except json.JSONDecodeError:
                     parsed = value
                 cursor[parts[-1]] = parsed
-        return Config.model_validate(merge(merge(result, env), overrides or {}))
+        merged=merge(merge(result, env), overrides or {})
+        from guideforge.providers.tts.local import migrate_voice
+        if merged.get('providers',{}).get('tts') not in {'fake','local'}:
+            merged['providers']['tts']='local'
+        merged['tts']['voice']=migrate_voice(merged['tts'].get('voice',''))
+        return Config.model_validate(merged)
     except (ValidationError, ValueError, OSError, TypeError) as exc:
         raise ConfigError(f"Invalid configuration: {exc}") from exc
 

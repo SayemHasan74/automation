@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 from PIL import Image
-from guideforge.assets import background_path,VIDEO_EXTENSIONS,music_choice,sfx_choice
+from guideforge.assets import background_path,VIDEO_EXTENSIONS,sfx_choice
 from guideforge.core.context import JobContext
 from guideforge.core.registry import StageRegistry
 from guideforge.core.stage import Stage,StageResult
@@ -47,7 +47,7 @@ def register(registry: StageRegistry) -> None:
     class VisualsStage(Stage):
         name="visuals"
         order=8
-        version="7"
+        version="8"
         reads=["scene_plan","understand","voice","ingest"]
         uses_style=True
         uses_llm=False
@@ -102,8 +102,8 @@ def register(registry: StageRegistry) -> None:
                 if guide.get('redraw_instructions'):prompt=guide['redraw_instructions']+' '+style['image_style']['look']
                 if hero_shot:prompt+=' '+guide['hero_instructions']
                 elif guide:prompt+=' Show only the actual action/location in the chosen source reference. Do not invent a container opening, trailer or route step that is absent.'
-                notes=ctx.job_dir/'notes.txt'
-                if guide and notes.is_file():prompt+=' OWNER INSTRUCTIONS FOR THIS VIDEO (override reusable defaults where applicable): '+notes.read_text(encoding='utf-8')
+                from guideforge.job_instructions import with_job_instruction
+                prompt=with_job_instruction(prompt,ctx.job_dir,ctx.style)
                 feedback=ctx.job_dir/'redo/visuals.txt'
                 if feedback.is_file():prompt+=' OWNER FEEDBACK (you must apply this): '+feedback.read_text(encoding='utf-8')
                 repair=ctx.job_dir/'repairs/visuals.json'
@@ -111,14 +111,16 @@ def register(registry: StageRegistry) -> None:
                 source_map=bool(guide and scene['visual'].get('key_frame_id') in map_ids)
                 source_map_files=[];source_map_clip=None
                 if source_map:
-                    selected=maps if len(map_scenes)==1 and identifier==map_sequence_scene else [frame_lookup[scene['visual']['key_frame_id']]]
+                    selected=[frame_lookup[ref] for ref in scene['visual'].get('map_reference_ids',[]) if ref in map_ids]
+                    if not selected:selected=[frame_lookup[scene['visual']['key_frame_id']]]
+                    selected=sorted(selected,key=lambda frame:frame.get('zoom_rank',0))
                     from guideforge.car_guide import map_views_for_duration
                     selected=map_views_for_duration(selected,scene['est_seconds'],guide)
                     for index,row in enumerate(selected):
                         target=scene_dir/f'map_{index+1:02}.png'
                         with Image.open(ctx.stage_dir('understand')/row['file']) as opened:opened.save(target,format='PNG')
                         source_map_files.append(target.relative_to(folder).as_posix())
-                    if len(map_scenes)==1 and identifier==map_sequence_scene:
+                    if guide.get('map_mode')=='auto' and len(map_scenes)==1 and len(maps)==1 and identifier==map_sequence_scene:
                         from guideforge.car_guide import make_map_clip
                         from guideforge.errors import ToolError
                         try:clip,clip_warnings=make_map_clip(ctx,identifier,scene_dir,guide)

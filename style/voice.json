@@ -1,6 +1,5 @@
 {
-  "voice": "",
-  "rate": "",
-  "pitch": "",
-  "volume": ""
+  "voice": "p237",
+  "speaker": "p237",
+  "instruct": "calm, steady, clear documentary narrator"
 }

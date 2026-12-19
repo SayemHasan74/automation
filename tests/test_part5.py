@@ -18,7 +18,6 @@ from guideforge.inputs import add_notes,set_owner_script,add_owner_file
 from guideforge.owner_checks import check_owner_script,format_owner_fake
 from guideforge.pcm import trim_silence,write_wave,read_wave,silence,concatenate,scene_timeline,duration_ms
 from guideforge.providers.base import Word,Transcript
-from guideforge.providers.tts.edge_tts import collect_chunks,map_tts_error,split_text,EdgeTTS
 from guideforge.providers.tts.fake import FakeTTS
 from guideforge.providers.transcribe.fake import FakeTranscriber
 from guideforge.styles import new_profile,set_voice,list_profiles
@@ -52,7 +51,7 @@ def test_style_copy_and_voice(workspace: Any) -> None:
     assert (path/'voice.json').is_file() and not (path/'profiles').exists()
     set_voice('test-voice','calm',root=root)
     assert load_style(root/'style','calm')[0]['voice.json']['voice']=='test-voice'
-    assert load_style(root/'style')[0]['voice.json']['voice']==''
+    assert load_style(root/'style')[0]['voice.json']['voice']=='Ryan'
     assert set(list_profiles(root))=={'default','calm'}
 
 
@@ -181,31 +180,11 @@ def test_trim_concat_and_timeline() -> None:
     with pytest.raises(ValidationFailure):scene_timeline([{'id':'a','beat_ids':['hook']}],[{'id':'hook','start_ms':0,'end_ms':500}],{'hook':0},500,1.5)
 
 
-def test_edge_chunks_split_and_errors() -> None:
-    audio,words=collect_chunks([{'type':'audio','data':b'mp3'},{'type':'WordBoundary','text':'word','offset':1234567,'duration':765432}])
-    assert audio==b'mp3' and words==[Word('word',123,200)]
-    assert all(len(chunk)<=2000 for chunk in split_text('a '*2200))
-    assert isinstance(map_tts_error(TimeoutError('network')),TransientError)
-    error=map_tts_error(RuntimeError('403 handshake'))
-    assert isinstance(error,TTSError) and 'clock is correct' in str(error) and 'pip install -U edge-tts' in str(error)
 
 
-def test_edge_adapter_without_network(workspace: Any,monkeypatch: Any) -> None:
-    root,cfg=workspace
-    import guideforge.providers.tts.edge_tts as module
-    async def stream(*args: Any,**kwargs: Any) -> Any:
-        return b'pretend mp3',[Word('hello',0,500)]
-    def convert(args: list[str],**kwargs: Any) -> None:
-        write_wave(Path(args[-1]),silence(1000,cfg.tts.sample_rate),cfg.tts.sample_rate)
-    monkeypatch.setattr(module,'stream_audio',stream)
-    monkeypatch.setattr(module,'run_command',convert)
-    monkeypatch.setattr(module,'tool',lambda _: 'fake-ffmpeg')
-    result=EdgeTTS(config=cfg).synthesize('hello',root/'out.wav',voice='test',rate='+0%',pitch='+0Hz')
-    assert result.duration_ms==1000 and read_wave(result.audio_path)[1]==48000
-    assert not list(root.glob('edge_*'))
 
 
-def test_continuous_cache_and_single_edit(workspace: Any,monkeypatch: Any) -> None:
+def test_beat_cache_and_single_edit(workspace: Any,monkeypatch: Any) -> None:
     root,cfg=workspace;calls=[]
     original=FakeTTS.synthesize
     def synth(self: Any,text: str,*args: Any,**kwargs: Any) -> Any:
@@ -213,16 +192,16 @@ def test_continuous_cache_and_single_edit(workspace: Any,monkeypatch: Any) -> No
     monkeypatch.setattr(FakeTTS,'synthesize',synth)
     job=create_job('https://example.test/cached-beats',config=cfg,root=root)
     run_job(job,config=cfg,root=root)
-    assert len(calls)==1
+    assert len(calls)==5
     add_notes(job,'new owner note',config=cfg,root=root)
     run_job(job,config=cfg,root=root,up_to='voice')
     folder=root/'data/jobs'/job
-    assert len(calls)==1 and not (folder/'07_voice/v2').exists()  # unchanged script/plan bytes reuse the voice stage
+    assert len(calls)==5 and not (folder/'07_voice/v2').exists()  # unchanged script/plan bytes reuse the voice stage
     path=folder/'05_script/v2/script.json';script=json.loads(path.read_text(encoding='utf-8'))
     script['beats'][0]['text']=script['beats'][0]['text'].replace('Cut','Stop')
     path.write_text(json.dumps(script),encoding='utf-8')
     run_job(job,config=cfg,root=root,from_stage='voice',up_to='voice')
-    assert len(calls)==2
+    assert len(calls)==6
 
 
 @pytest.mark.parametrize('fallback,expected_method',[(True,'whisper'),(False,'estimated')])
@@ -242,22 +221,6 @@ def test_alignment_fallback_chain(workspace: Any,monkeypatch: Any,fallback: bool
     assert set(voice['align_method'].values())=={expected_method}
 
 
-def test_boundary_argument_compatibility(monkeypatch: Any) -> None:
-    import asyncio,edge_tts
-    from guideforge.providers.tts.edge_tts import stream_audio
-    calls=[]
-    class Stream:
-        async def stream(self) -> Any:
-            yield {'type':'audio','data':b'audio'}
-            yield {'type':'WordBoundary','text':'hello','offset':0,'duration':1000000}
-    def communicate(*args: Any,**kwargs: Any) -> Any:
-        calls.append(kwargs)
-        if 'boundary' in kwargs:raise TypeError("unexpected keyword argument 'boundary'")
-        return Stream()
-    monkeypatch.setattr(edge_tts,'Communicate',communicate)
-    audio,words=asyncio.run(stream_audio('hello','test','+0%','+0Hz','+0%'))
-    assert audio==b'audio' and words[0].end_ms==100
-    assert calls[0]['boundary']=='WordBoundary' and 'boundary' not in calls[1]
 
 
 def test_short_script_only_flow_and_missing_owner(workspace: Any) -> None:
@@ -269,35 +232,27 @@ def test_short_script_only_flow_and_missing_owner(workspace: Any) -> None:
     with pytest.raises(GuideForgeError,match='needs --script-file'):run_job(job,config=cfg,root=root)
 
 
-def test_continuous_voice_transient_retry(workspace: Any,monkeypatch: Any) -> None:
+def test_voice_transient_retry_reuses_completed_beat(workspace: Any,monkeypatch: Any) -> None:
     root,cfg=workspace;calls=[];original=FakeTTS.synthesize
     def synth(self: Any,text: str,*args: Any,**kwargs: Any) -> Any:
         calls.append(text)
-        if len(calls)==1:raise TransientError('temporary speech network failure')
+        if len(calls)==2:raise TransientError('temporary speech network failure')
         return original(self,text,*args,**kwargs)
     monkeypatch.setattr(FakeTTS,'synthesize',synth)
     job=create_job('https://example.test/tts-retry',config=cfg,root=root)
     assert run_job(job,config=cfg,root=root,up_to='voice')=='queued'
     voice=json.loads((root/'data/jobs'/job/'07_voice/v1/voice.json').read_text(encoding='utf-8'))
-    assert len(calls)==2 and voice['cache_hits']==0
+    assert len(calls)==6 and voice['cache_hits']==1
 
 
 def test_voice_listing_filters_and_offline(workspace: Any,monkeypatch: Any) -> None:
     from io import StringIO
     from rich.console import Console
-    import guideforge.voice_cli as module
-    _,cfg=workspace
-    async def voices() -> list[dict[str,str]]:
-        return [{'ShortName':'test-english','Locale':'en-GB','Gender':'Male'},{'ShortName':'test-other','Locale':'de-DE','Gender':'Female'}]
-    monkeypatch.setattr(module,'list_edge_voices',voices)
-    stream=StringIO();console=Console(file=stream)
-    args=SimpleNamespace(action='list',lang='en',gender='Male')
-    assert module.voices_command(args,cfg,console)==0
-    assert 'test-english' in stream.getvalue() and 'test-other' not in stream.getvalue()
-    async def offline() -> Any:raise ConnectionError('offline')
-    monkeypatch.setattr(module,'list_edge_voices',offline)
-    assert module.voices_command(args,cfg,console)==1
-    assert 'offline' in stream.getvalue()
+    from guideforge.voice_cli import voices_command
+    _,cfg=workspace;stream=StringIO()
+    assert voices_command(SimpleNamespace(action='list',lang='en',gender='Male'),cfg,Console(file=stream))==0
+    assert 'Aiden' in stream.getvalue() and 'Ryan' in stream.getvalue()
+
 
 
 def test_owner_attachment_reopens_only_claim_count_cancel(workspace: Any) -> None:

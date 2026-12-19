@@ -141,6 +141,8 @@ class AppService:
         finally:db.close()
         result=[]
         for row in rows:
+            # A job's files may have been removed while its publication record is kept.
+            if not (self.data/'jobs'/row['id']/'job.json').is_file():continue
             summary=self.job_summary(row['id']);result.append({**row,'title':summary['title'],'style':row['style_name'],'source_label':row['source_url'] or 'Owner script','duration':summary.get('duration'),'created':row['created_at'],'thumbnail_url':summary['quick_links'].get('thumbnail'),'overall_percent':summary['overall_percent'],'pipeline':summary['pipeline']})
         return redact(result)
     def job_summary(self,job: str) -> dict:

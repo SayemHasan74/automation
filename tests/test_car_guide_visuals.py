@@ -44,6 +44,8 @@ def test_car_source_frames_maps_layout_and_rejection(workspace,monkeypatch):
         plan_path=ctx.stage_dir('scene_plan')/'scene_plan.json'
         plan=json.loads(plan_path.read_text(encoding='utf-8'))
         plan['scenes'][0]['visual']['key_frame_id']='map_0'
+        plan['scenes'][0]['visual']['map_reference_ids']=['map_0','map_2','map_3']
+        plan['scenes'][0]['est_seconds']=10
         plan_path.write_text(json.dumps(plan),encoding='utf-8')
         ctx.directories['visuals']=ctx.job_dir/'08_visuals/v1';ctx.stage_dir('visuals').mkdir(parents=True)
         stage=next(s for s in get_stages() if s.name=='visuals')
@@ -55,8 +57,12 @@ def test_car_source_frames_maps_layout_and_rejection(workspace,monkeypatch):
                 assert any(np.array_equal(np.asarray(Image.open(original)),np.asarray(saved)) for original in originals)
         assert all(not row['fallback_text_only'] for row in visuals['scenes'])
         ctx.directories['render']=ctx.job_dir/'09_render/v1';ctx.stage_dir('render').mkdir(parents=True)
+        visuals['scenes'][0]['source_map_clip']='old_missing_zoom.mp4'
+        (ctx.stage_dir('visuals')/'visuals.json').write_text(json.dumps(visuals),encoding='utf-8')
         manifest=build_manifest(ctx)
-        assert 1<=len(manifest['scenes'][0]['map_images'])<=3
+        assert len(manifest['scenes'][0]['map_images'])==3
+        assert 'map_video' not in manifest['scenes'][0]
+        assert 'map_video' not in manifest['scenes'][0]
         assert manifest['style']['background']['active'].endswith('sunset_palms.png')
         guide=manifest['style']['guide']
         assert guide['headline_top_pct']+guide['headline_height_pct']<guide['frame_top_pct']
@@ -106,5 +112,5 @@ def test_strict_references_never_drop_to_text_and_crop_preserves_bounds(tmp_path
         return LLMResult('',{'views':[sample],'zoom':{'has_zoom':False,'start_s':2,'end_s':2,'source_bounds':[0,0,1,1]}},'fake',{})
     ctx=SimpleNamespace(config=SimpleNamespace(understand=SimpleNamespace(sheet_cols=3,sheet_rows=2),llm=SimpleNamespace(max_images=4,image_max_side=512)),complete=complete)
     assert refine_maps(ctx,data,source,tmp_path,10,settings)==[]
-    assert data['key_moments'][0]['id']=='source_map_1'
+    assert {item['id'] for item in data['key_moments']} >= {'map', 'source_map_1'}
     assert len(list((tmp_path/'map_scan').glob('map_sample_*.jpg')))>4

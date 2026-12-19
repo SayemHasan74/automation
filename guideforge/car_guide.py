@@ -1,13 +1,13 @@
 """Profile-controlled source fidelity for vehicle guides."""
 import hashlib
 import json
+import re
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
 from PIL import Image
 from guideforge.errors import ImageError,ValidationFailure,ToolError
 from guideforge.platform_utils import atomic_text
-from guideforge.visual_utils import dhash,hamming
 
 
 def policy(style: dict[str,Any]) -> dict[str,Any]:
@@ -26,22 +26,15 @@ def crop_source(path: Path,bounds: list[float]) -> None:
 
 
 def map_frames(frames: list[dict],folder: Path,settings: dict) -> list[dict]:
-    # Keep the best view at each actual scale; always retain the closest endpoint.
-    by_rank: dict[int,list[dict]]={}
-    for row in frames:
-        if row.get('kind')=='map':by_rank.setdefault(row.get('zoom_rank',0),[]).append(row)
-    result=[]
-    for rank in sorted(by_rank):
-        best=max(by_rank[rank],key=lambda f:(f.get('navigation_selected',False),f.get('map_marker_visible',False),f.get('quality_score',0),f['time_s']))
-        if (folder/best['file']).is_file():result.append(best)
+    # A zoom rank is not a destination: two maps may have the same rank.
+    result=sorted((row for row in frames if row.get('kind')=='map' and (folder/row['file']).is_file()),key=lambda row:row['time_s'])
     unique=[];hashes=[]
     for row in result:
         with Image.open(folder/row['file']) as opened:fingerprint=hashlib.sha256(opened.convert('RGB').tobytes()).hexdigest()
         if fingerprint in hashes:
             index=hashes.index(fingerprint);unique.pop(index);hashes.pop(index)
         unique.append(row);hashes.append(fingerprint)
-    from guideforge.contact_sheets import thin_evenly
-    return unique[-1:] if settings['map_max_views']==1 else thin_evenly(unique,settings['map_max_views'])
+    return unique
 
 
 def enforce_plan(plan: dict,frames: list[dict],settings: dict) -> dict:
@@ -53,6 +46,10 @@ def enforce_plan(plan: dict,frames: list[dict],settings: dict) -> dict:
     for scene in result['scenes']:
         visual=scene['visual'];identity=visual.get('key_frame_id')
         if identity not in known:raise ValidationFailure(['Scene '+scene['id']+' must reference a matching real source frame; random generated scenes are disabled.'])
+        if identity in maps:
+            requested=visual.get('map_reference_ids') or [identity]
+            visual['map_reference_ids']=list(dict.fromkeys([ref for ref in requested if ref in maps]))[:3] or [identity]
+        else:visual.pop('map_reference_ids',None)
         visual.update(source='key_frame_restyle',reference_strength='medium',depth_hint='ui_panel' if identity in maps else 'flat')
         scene['layout']='split';scene['camera'].update(move='static',intensity=0)
         scene['transition_out']='cut'
@@ -60,11 +57,64 @@ def enforce_plan(plan: dict,frames: list[dict],settings: dict) -> dict:
         for index,item in enumerate(scene['text_stack']):item.update(depth_layer=index,enter='fade',exit='fade')
     if maps and not any(s['visual']['key_frame_id'] in maps for s in result['scenes']):
         raise ValidationFailure(['Include a dedicated map scene using one of the actual map reference IDs.'])
-    locations={f['id'] for f in location_frames(frames,settings)}
-    shown={s['visual']['key_frame_id'] for s in result['scenes'][1:]}
-    if locations-shown:
-        raise ValidationFailure(['Show the distinct source location/approach/interaction views '+', '.join(sorted(locations))+' in separate matching scenes around the map. One place image is insufficient. Use the existing narration beats separately rather than grouping them all into one scene.'])
     return result
+
+
+
+def repair_vehicle_coverage(plan: dict, frames: list[dict], understanding: dict, script: dict) -> dict:
+    """Reuse source views covering missing vehicles without changing scene timing."""
+    if understanding.get('subject_scope')!='multiple_vehicles':
+        return plan
+    if not vehicle_coverage_problems(plan,frames,understanding):
+        return plan
+    scenes=plan.get('scenes',[])
+    if not scenes:return plan
+    known={f['id']:f for f in frames}
+    vehicles=understanding.get('vehicle_identities',[])
+    groups=[set(car.get('moment_ids',[])) & known.keys() for car in vehicles]
+    if not groups or any(not group for group in groups):return plan
+    # Preserve the opening and one map scene.
+    first=scenes[0]['visual'].get('key_frame_id')
+    reserved={0}
+    map_slot=next((i for i,s in enumerate(scenes) if known.get(s['visual'].get('key_frame_id'),{}).get('kind')=='map'),None)
+    if map_slot is not None:reserved.add(map_slot)
+    slots=[i for i in range(len(scenes)) if i not in reserved]
+    remaining={i for i,group in enumerate(groups) if first not in group}
+    candidates=set().union(*groups)-{first}
+    chosen=[]
+    while remaining and len(chosen)<len(slots):
+        frame=max(candidates,key=lambda f:(sum(f in groups[i] for i in remaining),f),default=None)
+        if frame is None or not any(frame in groups[i] for i in remaining):break
+        chosen.append(frame);candidates.remove(frame)
+        remaining={i for i in remaining if frame not in groups[i]}
+    if remaining:return plan
+    result=deepcopy(plan)
+    beats={b['id']:b['text'].casefold() for b in script.get('beats',[])}
+    for frame in chosen:
+        labels=' '.join(vehicles[i].get('name','') for i,g in enumerate(groups) if frame in g)
+        words=set(re.findall(r'\w+',labels.casefold()))
+        def score(slot: int) -> tuple[int,int]:
+            scene=result['scenes'][slot]
+            text=' '.join(beats.get(b,'') for b in scene.get('beat_ids',[]))
+            return (len(words & set(re.findall(r'\w+',text))),int(scene['visual'].get('key_frame_id')==frame))
+        slot=max(slots,key=score);slots.remove(slot)
+        visual=result['scenes'][slot]['visual']
+        visual.update(key_frame_id=frame,source='key_frame_restyle',depth_hint='flat')
+        visual.pop('map_reference_ids',None)
+    return result
+
+
+def vehicle_coverage_problems(plan: dict, frames: list[dict], understanding: dict) -> list[str]:
+    if understanding.get('subject_scope')!='multiple_vehicles':
+        return []
+    available={frame['id'] for frame in frames}
+    shown={scene['visual'].get('key_frame_id') for scene in plan.get('scenes',[])}
+    problems=[]
+    for vehicle in understanding.get('vehicle_identities',[]):
+        choices=set(vehicle.get('moment_ids',[])) & available
+        if choices and not choices & shown:
+            problems.append('Show the source frame for '+vehicle.get('name','the selected vehicle')+' in a matching scene.')
+    return problems
 
 
 def map_views_for_duration(frames: list[dict],seconds: float,settings: dict) -> list[dict]:
@@ -122,8 +172,9 @@ def refine_maps(ctx: Any,data: dict,source: Path,folder: Path,duration: float,se
     item['properties']['shot_role']={'type':'string','const':'map'}
     item['properties']['vehicle_visibility']={'type':'string','const':'none'}
     zoom={'type':'object','properties':{'has_zoom':{'type':'boolean'},'start_s':{'type':'number','enum':times},'end_s':{'type':'number','enum':times},'source_bounds':deepcopy(item['properties']['source_bounds'])},'required':['has_zoom','start_s','end_s','source_bounds'],'additionalProperties':False}
-    schema={'type':'object','properties':{'views':{'type':'array','items':item,'maxItems':settings['map_max_views']},'zoom':zoom},'required':['views','zoom'],'additionalProperties':False}
+    schema={'type':'object','properties':{'views':{'type':'array','items':item,'maxItems':len(times)},'zoom':zoom},'required':['views','zoom'],'additionalProperties':False}
     prompt=settings['map_scan_instructions']+'\nAvailable timestamps: '+json.dumps(times)
+    prompt+='\nSource subject and selected vehicles: '+json.dumps({'scope':data.get('subject_scope'),'vehicles':data.get('vehicle_identities',[]),'summary':data.get('summary','')},ensure_ascii=False)+'\nCover every map destination relevant to the requested subject; preserve separate destinations and source views.'
     value=ctx.complete('map_scan',prompt,schema=schema,images=sheets).json
     import jsonschema
     jsonschema.validate(value,schema)
@@ -135,7 +186,12 @@ def refine_maps(ctx: Any,data: dict,source: Path,folder: Path,duration: float,se
     for index,row in enumerate(selected):
         row.update(id=f'source_map_{index+1}',kind='map',importance=5,needs_screenshot=True)
     if selected:
-        data['key_moments']=[m for m in data['key_moments'] if m.get('kind')!='map']+selected
+        # Keep initial source maps: the detailed scan may cover a different destination.
+        existing={m['id'] for m in data['key_moments']}
+        for row in selected:
+            while row['id'] in existing:row['id'] += '_scan'
+            existing.add(row['id'])
+        data['key_moments'].extend(selected)
         return scan_warnings
     return [*scan_warnings,'The detailed map scan found no usable map views. Original observed map moments were retained; inspect map coverage during review.']
 
@@ -222,6 +278,21 @@ def narration_problems(data: dict,settings: dict) -> list[str]:
             problems.append('The opening must name the source-supported car: '+name+'. Use the named inspiration or in-game name instead of this car. Return a complete corrected script.')
     clean=lambda text:re.sub(r'[^\w]+',' ',text.casefold()).strip()
     spoken=' '+clean(' '.join(beat.get('text','') for beat in data.get('beats',[])))+' '
+    for vehicle in settings.get('source_vehicles',[]):
+        label=vehicle.get('real_life_name') or vehicle.get('gta_name') or vehicle.get('name','')
+        if not label or ' '+clean(label)+' ' in spoken:
+            continue
+        # Descriptions may be reordered naturally in narration. Named identities
+        # still use the exact source-supported name.
+        descriptive=not vehicle.get('real_life_name') and not vehicle.get('gta_name') and vehicle.get('evidence')=='none'
+        ignored={'a','an','the','with','car','cars','vehicle','vehicles','supercar','supercars','coupe'}
+        terms=set(clean(label).split())-ignored
+        spoken_terms=set(spoken.split())
+        if descriptive and terms and len(terms & spoken_terms)/len(terms)>=0.65:
+            continue
+        problems.append('Include the selected source vehicle in the spoken guide: '+label+'.')
+    if settings.get('subject_scope')=='other':
+        return [p for p in problems if 'source-supported car' not in p]
     gta_name=settings.get('source_gta_name','')
     if gta_name and ' '+clean(gta_name)+' ' not in spoken:
         problems.append('Name the actual GTA vehicle aloud: '+gta_name+'. Keep the supported real-life inspiration in the hook when available; include the GTA name as well.')
@@ -252,15 +323,23 @@ def hero_frame(frames: list[dict],settings: dict) -> dict | None:
 def source_moments(data: dict,limit: int,settings: dict) -> list[dict]:
     candidates=sorted((m for m in data['key_moments'] if m['needs_screenshot']),key=lambda m:(-m['importance'],-m.get('quality_score',0),m['time_s']))
     if not settings:return candidates[:limit]
+    selected_ids={mid for car in data.get('vehicle_identities',[]) for mid in car.get('moment_ids',[])}
+    if selected_ids:
+        candidates=[m for m in candidates if m.get('vehicle_visibility','none')=='none' or m['id'] in selected_ids or m.get('kind')=='map']
     hero=hero_frame(candidates,settings)
     maps=sorted((m for m in candidates if m.get('kind')=='map'),key=lambda m:m.get('zoom_rank',0))
-    from guideforge.contact_sheets import thin_evenly
     locations=location_frames(candidates,settings)[:max(0,limit-(1 if hero else 0))]
-    maps=thin_evenly(maps,min(settings['map_max_views'],max(0,limit-len(locations)-(1 if hero else 0))))
+    # Preserve the source's map moments across the full video, not only one zoom.
+    maps=sorted(maps,key=lambda m:m['time_s'])
     selected=([hero] if hero else [])+locations+maps
     ids={m['id'] for m in selected}
+    for car in data.get('vehicle_identities',[]):
+        choices=[m for m in candidates if m['id'] in car.get('moment_ids',[])]
+        if choices and not any(m['id'] in ids for m in choices):
+            best=hero_frame(choices,settings)
+            if best:selected.append(best);ids.add(best['id'])
     selected += [m for m in candidates if m['id'] not in ids][:max(0,limit-len(selected))]
-    return selected[:limit]
+    return selected
 
 
 def location_frames(frames: list[dict],settings: dict) -> list[dict]:

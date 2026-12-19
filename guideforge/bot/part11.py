@@ -39,10 +39,8 @@ def command(ctx: Any,name: str,argument: str) -> bool:
             else:key={'/bg':'bg','/voice':'voice','/music':'music'}[name]
             values={key:value}
             if name=='/voice':
-                pieces=value.split();values={'voice':pieces[0]}
-                if len(pieces)>1:values['rate']=pieces[1]
-                if len(pieces)>2:values['pitch']=pieces[2]
-                if len(pieces)>3:raise GuideForgeError('Use /voice NAME [RATE] [PITCH]')
+                if value != 'p237':raise GuideForgeError('Use /voice p237')
+                values={'voice':value}
             with database(ctx) as db:draft_override(db,**values)
             ctx.messenger.send_text('Draft '+key+' set.');return True
         if name=='/voice':ctx.messenger.send_text('Start /new, then /voice NAME to choose a voice for the draft.');return True

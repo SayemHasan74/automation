@@ -26,7 +26,7 @@ def test_dashboard_management_and_fake_pipeline(tmp_path: Path) -> None:
         idea=c.get('/api/ideas').json()[0]['id'];assert c.patch(f'/api/ideas/{idea}',json={'note':'Updated'}).status_code==200
         assert c.post(f'/api/ideas/{idea}/draft',json={'style':'default'}).status_code==200
         assert c.post('/api/styles',json={'name':'smoke-style','from':'default'}).status_code==200
-        file='/api/styles/smoke-style/files/voice.json';assert c.put(file,json={'content':'{"voice":"","rate":"+2%","pitch":"","volume":""}'}).status_code==200
+        file='/api/styles/smoke-style/files/voice.json';assert c.put(file,json={'content':'{"voice":"Aiden","speaker":"Aiden","instruct":"clear and steady"}'}).status_code==200
         history=c.get(file+'/history').json();assert history
         assert c.post(file+'/restore',json={'version':history[0]['version']}).status_code==200
         assert c.put('/api/platforms/youtube/limits',json={'values':{'title_max':88}}).status_code==200

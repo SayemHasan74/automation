@@ -646,9 +646,9 @@ Implements WAV read/write, pure silence trimming, lead/gap/tail concatenation an
 
 Expands editable pronunciation mappings while retaining original script-word ownership. It aligns measured tokens, interpolates gaps, restores caption words and adapts configured Whisper timing fallback.
 
-### `guideforge/providers/tts/edge_tts.py`
+### `guideforge/providers/tts/local.py`
 
-Streams bounded Edge TTS requests, converts word units and writes real mono PCM WAV audio. It includes old-boundary-argument compatibility, long-text splitting, timeout/error mapping and voice discovery.
+Generates local Piper narration, checks word timing, and writes mono PCM WAV audio. It caches successful pieces and retries smaller sections when needed.
 
 ### `guideforge/stages/s07_voice.py`
 
@@ -704,13 +704,13 @@ Contains an editable copy created by styles new calm --from default during accep
 
 ### Changed foundation files
 
-requirements.txt adds edge-tts, while default/Pydantic config adopts the exact expanded TTS settings and Edge provider selection. The TTS protocol gains optional volume; the fake provider now creates sample-rate-correct silent WAVs with deterministic word timings.
+requirements.txt adds mlx-audio, while default/Pydantic config adopts the exact expanded TTS settings and Edge provider selection. The TTS protocol gains optional volume; the fake provider now creates sample-rate-correct silent WAVs with deterministic word timings.
 
 Style hashing and job creation support selected profile bundles, optional source-less jobs and bounded owner inputs. The pipeline records skipped source stages, hashes notes/owner content, refreshes profiles before stages and resolves configured TTS providers.
 
 The script, scene, factcheck and inspection modules support owner authority and short forms while preserving existing generated-script checks. Shared artifact writers expose generated/owner_script mode, and the old voice stub is replaced by the real stage.
 
-CLI adds styles, voices and job-input commands and doctor reports edge_tts import status. platform_utils gains atomic binary replacement, fixtures isolate profiles, and README/SCENE_PLAN/DECISIONS document the new boundaries and contracts.
+CLI adds styles, voices and job-input commands and doctor reports local import status. platform_utils gains atomic binary replacement, fixtures isolate profiles, and README/SCENE_PLAN/DECISIONS document the new boundaries and contracts.
 
 ### `docs/PART5_ACCEPTANCE.md`
 

@@ -59,7 +59,8 @@ def new_profile(name: str, source: str = 'default', *, root: Path | None = None)
 def set_voice(voice: str, style: str | None = None, *, root: Path | None = None) -> Path:
     folder=profile_folder((root or repo_root())/'style',style or 'default')
     path=folder/'voice.json'
-    data=json.loads(path.read_text(encoding='utf-8')) if path.exists() else dict(voice='',rate='',pitch='',volume='')
+    data=json.loads(path.read_text(encoding='utf-8')) if path.exists() else dict(voice='p237',speaker='p237',instruct='calm, steady, clear documentary narrator')
     data['voice']=voice
+    data['speaker']=voice
     atomic_text(path,json.dumps(data,indent=2,ensure_ascii=False)+'\n')
     return path

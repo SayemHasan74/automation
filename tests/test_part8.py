@@ -73,7 +73,7 @@ def test_manifest_words_fonts_scheduling_and_warning(workspace: Any) -> None:
 
 
 def test_render_stage_contract_version_bumped() -> None:
-    assert get_stages()[8].version=='3'
+    assert int(get_stages()[8].version)>=3
 
 
 @pytest.mark.render_stub

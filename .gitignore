@@ -20,3 +20,6 @@ config/local_platforms.json
 config/*.lock
 
 .env.lock
+
+*.safetensors
+

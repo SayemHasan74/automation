@@ -23,12 +23,15 @@ def understanding_schema(guide: bool = False) -> dict[str,Any]:
     schema=load_schema('understand')
     moment=schema['properties']['key_moments']['items']
     fields=('kind','source_bounds','zoom_rank','shot_role','vehicle_visibility','quality_score','map_marker_visible')
+    subject_fields=('vehicle_identities','subject_scope','instruction_reading')
     if guide:
+        schema['required'].extend(subject_fields)
         moment['required']=list(dict.fromkeys([*moment['required'],*fields]))
         schema['required'].append('vehicle_identity')
         schema['required'].append('map_location')
     else:
         for field in fields:moment['properties'].pop(field,None)
+        for field in subject_fields:schema['properties'].pop(field,None)
         schema['properties'].pop('vehicle_identity',None)
         schema['properties'].pop('map_location',None)
     return schema
@@ -58,7 +61,7 @@ def register(registry: StageRegistry) -> None:
     class UnderstandStage(Stage):
         name="understand"
         order=3
-        version="5"
+        version="6"
         reads=["ingest","transcribe"]
         uses_style=False
         uses_llm=True
@@ -117,7 +120,8 @@ def register(registry: StageRegistry) -> None:
             prompt=render_prompt("understand",ctx,title=meta["title"],uploader=meta["uploader"],duration=duration,language=ctx.previous("transcribe").data["language"],has_speech=ctx.previous("transcribe").data["has_speech"],caption=wrap_untrusted("caption",meta.get("description") or ""),transcript=wrap_untrusted("transcript",transcript),sheet_index=sheet_index)
             schema=understanding_schema(bool(guide and not fake))
             if guide:
-                prompt+='\nCAR GUIDE SOURCE REQUIREMENTS:\n'+guide['analysis_instructions']
+                from guideforge.job_instructions import subject_guidance
+                prompt+='\nCAR GUIDE SOURCE REQUIREMENTS:\n'+guide['analysis_instructions']+subject_guidance()
             result=ctx.complete("understand",prompt,schema=schema,images=sheets)
             if result.json is None:
                 raise LLMOutputError("Understanding requires a JSON object")
@@ -128,6 +132,17 @@ def register(registry: StageRegistry) -> None:
                 warnings.extend(refine_maps(ctx,data,source,folder,duration,guide))
                 from guideforge.car_evidence import refine_car_evidence
                 warnings.extend(refine_car_evidence(ctx,data,source,folder,duration,guide))
+            if guide and not fake:
+                from guideforge.job_instructions import job_instruction
+                scope=data.get('subject_scope','single_vehicle')
+                count=len(data.get('vehicle_identities',[]))
+                from guideforge.config import redact
+                reading=' '.join(str(data.get('instruction_reading','')).split())[:500]
+                ctx.report_progress(f'Subject reading: {scope}; {count} selected vehicles. '+str(redact(reading)))
+                if scope=='multiple_vehicles' and not job_instruction(ctx.job_dir):
+                    warning='Multiple distinct vehicles are in focus; covering all identified vehicles.'
+                    warnings.append(warning)
+                    ctx.logger.warning(warning)
             files={"json":"understand.json","summary":"understand.md"}
             if (folder/"map_zoom.json").is_file():files["map_zoom"]="map_zoom.json"
             if (folder/'car_evidence.json').is_file():files['car_evidence']='car_evidence.json'

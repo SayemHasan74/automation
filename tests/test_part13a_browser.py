@@ -53,7 +53,7 @@ def test_dashboard_owner_flow(browser_server: Any,viewport: dict[str,int]) -> No
         context=browser.new_context(viewport=viewport,permissions=['clipboard-read','clipboard-write'])
         page=context.new_page();errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
         # Discovery is an explicit offline fixture. Production still calls the Part 5 listing.
-        page.route('**/api/voices?lang=en',lambda route:route.fulfill(json=[{'name':'en-GB-RyanNeural','locale':'en-GB','gender':'Male'}]))
+        page.route('**/api/voices?lang=en',lambda route:route.fulfill(json=[{'name':'Aiden','locale':'en-GB','gender':'Male'}]))
         page.goto(base);expect(page.get_by_role('heading',name='Videos',exact=True)).to_be_visible()
         page.screenshot(path=str(screenshots/f'home-{suffix}.png'),full_page=True)
         page.get_by_role('link',name='+ New video',exact=True).click()
@@ -112,10 +112,7 @@ def test_dashboard_owner_flow(browser_server: Any,viewport: dict[str,int]) -> No
         configured={name:{**value,'configured':True} for name,value in original.items()}
         page.route('**/api/platforms',lambda route:route.fulfill(json=configured))
         page.get_by_role('button',name='Approve',exact=True).click()
-        page.get_by_label('youtube mode',exact=True).select_option('api_public')
-        expect(page.get_by_role('dialog').get_by_role('button',name='Confirm',exact=True)).to_be_disabled()
-        page.get_by_label('Type YES to publish',exact=True).fill('YES')
-        expect(page.get_by_role('dialog').get_by_role('button',name='Confirm',exact=True)).to_be_enabled()
+        expect(page.get_by_label('youtube mode',exact=True).locator('option[value=api_public]')).to_be_disabled()
         page.get_by_label('youtube mode',exact=True).select_option('export')
         expect(page.get_by_role('dialog').get_by_text('Export only',exact=True).first).to_be_attached()
         page.get_by_role('dialog').get_by_role('button',name='Confirm',exact=True).click()

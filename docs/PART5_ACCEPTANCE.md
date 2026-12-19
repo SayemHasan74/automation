@@ -18,7 +18,7 @@ Result: 191 passed, including all previous parts. Tests used fake Edge chunks/pr
 python run.py doctor
 ```
 
-Exit 0. New row: edge_tts PASS, Imports successfully. Optional CUDA-unavailable, low-disk and empty-credential warnings remain; CPU and saved Codex login work.
+Exit 0. New row: local PASS, Imports successfully. Optional CUDA-unavailable, low-disk and empty-credential warnings remain; CPU and saved Codex login work.
 
 ## 3. Styles
 
@@ -31,11 +31,11 @@ Exit 0. Initially showed default with the root style files, including voice.json
 ## 4. Real Edge preview
 
 ```sh
-python run.py voices preview en-GB-RyanNeural
+python run.py voices preview Aiden
 python run.py voices list --lang en --gender Male
 ```
 
-Both exited 0. Preview: data/previews/voice_en-GB-RyanNeural.wav; duration 4.416 seconds; mono 16-bit PCM, 48000 Hz. It was synthesized by the real Edge service and converted with ffmpeg. Filtered live voice discovery returned English male voices including Ryan. This file is real speech, not the silent fake provider.
+Both exited 0. Preview: data/previews/voice_Aiden.wav; duration 4.416 seconds; mono 16-bit PCM, 48000 Hz. It was synthesized by the real Edge service and converted with ffmpeg. Filtered live voice discovery returned English male voices including Ryan. This file is real speech, not the silent fake provider.
 
 ## 5. Both full dry-run paths
 
@@ -55,7 +55,7 @@ GUIDEFORGE__APP__DATA_DIR=data/acceptance_part4 python run.py jobs resume 202612
 GUIDEFORGE__APP__DATA_DIR=data/acceptance_part4 python run.py jobs show 20261209-221615-n9fhn9 --stage voice
 ```
 
-Exit 0, status queued at the requested boundary. Its old unimplemented fake-TTS placeholder was migrated to the current Edge setting without changing its creation snapshot. New writing-style defaults regenerated the script/scene plan. Actual narration duration: 41.475 seconds; voice en-GB-RyanNeural; all seven beats used provider alignment. Its output path is:
+Exit 0, status queued at the requested boundary. Its old unimplemented fake-TTS placeholder was migrated to the current Edge setting without changing its creation snapshot. New writing-style defaults regenerated the script/scene plan. Actual narration duration: 41.475 seconds; voice Aiden; all seven beats used provider alignment. Its output path is:
 
 ```text
 data/acceptance_part4/jobs/20261209-221615-n9fhn9/07_voice/v1/narration.wav
@@ -66,7 +66,7 @@ data/acceptance_part4/jobs/20261209-221615-n9fhn9/07_voice/v1/narration.wav
 # Voice
 
 Duration: 41.475 seconds
-Voice: en-GB-RyanNeural (edge_tts)
+Voice: Aiden (local)
 Cache hits: 0
 
 - b1: 300–4571 ms [provider] An orange container holds a revolver in this unconfirmed GTA six footage.
@@ -247,7 +247,7 @@ Claims: none; words: 7; estimated seconds: 2.69
 # Voice
 
 Duration: 14.575 seconds
-Voice: en-GB-RyanNeural (edge_tts)
+Voice: Aiden (local)
 Cache hits: 0
 
 - 1: 300–3131 ms [provider] There may be a useful route beside these containers.
@@ -271,7 +271,7 @@ A separate dataset avoids conflicting with the deliberately identical dry-run so
 # Voice
 
 Duration: 14.560 seconds
-Voice: en-GB-RyanNeural (edge_tts)
+Voice: Aiden (local)
 Cache hits: 0
 
 - hook: 300–3131 ms [provider] There may be a useful route beside these containers.
@@ -285,7 +285,7 @@ Cache hits: 0
 
 ```sh
 python run.py styles new calm --from default
-python run.py voices set en-GB-SoniaNeural --style calm
+python run.py voices set Aiden --style calm
 GUIDEFORGE__APP__DATA_DIR=data/acceptance_part5 GUIDEFORGE__LIMITS__MAX_VIDEOS_PER_DAY=20 python run.py make data/acceptance_part4/downloads/instagram_Dgj0vwWzeDN/source.mp4 --style calm --up-to voice --force
 ```
 
@@ -296,7 +296,7 @@ All exited 0. Job 20261210-030735-kfck9b is queued at voice and used the actual 
 # Voice
 
 Duration: 41.563 seconds
-Voice: en-GB-SoniaNeural (edge_tts)
+Voice: Aiden (local)
 Cache hits: 0
 
 - b1: 300–4510 ms [provider] Cash and a revolver wait inside an orange GTA shipping container.

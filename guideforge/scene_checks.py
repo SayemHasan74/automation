@@ -14,12 +14,13 @@ def scene_payload(data: dict[str,Any]) -> dict[str,Any]:
     result=deepcopy(data)
     result.pop('fake',None)
     for scene in result.get('scenes',[]):
+        if isinstance(scene.get('visual'),dict):scene['visual'].setdefault('map_reference_ids',[])
         for key in ('est_seconds','word_count','beat_texts'):
             scene.pop(key,None)
     return result
 
 
-def check_scene_plan(data: dict[str,Any], script: dict[str,Any], config: Config, vocab: dict[str,list[str]], key_frame_ids: set[str], *, allow_reference_reuse: bool = False) -> tuple[dict[str,Any],list[str],list[str]]:
+def check_scene_plan(data: dict[str,Any], script: dict[str,Any], config: Config, vocab: dict[str,list[str]], key_frame_ids: set[str], *, allow_reference_reuse: bool = False, allow_unmatched_empty_narration: bool = False) -> tuple[dict[str,Any],list[str],list[str]]:
     if not isinstance(data,dict):
         return {},['Scene plan must be a JSON object'],[]
     if not isinstance(script,dict) or not isinstance(script.get('beats'),list) or any(not isinstance(beat,dict) or not all(key in beat for key in ('id','kind','text')) for beat in script['beats']):
@@ -37,7 +38,7 @@ def check_scene_plan(data: dict[str,Any], script: dict[str,Any], config: Config,
     warnings: list[str]=[]
     scenes=result['scenes']
     cfg=config.scene_plan
-    minimum=min(cfg.min_scenes,len(script['beats'])) if script.get('mode')=='owner_script' else cfg.min_scenes
+    minimum=min(cfg.min_scenes,len(script['beats']))
     if not minimum<=len(scenes)<=cfg.max_scenes:
         problems.append(f'Need {minimum} to {cfg.max_scenes} scenes; got {len(scenes)}')
     expected=[beat['id'] for beat in script['beats']]
@@ -104,11 +105,14 @@ def check_scene_plan(data: dict[str,Any], script: dict[str,Any], config: Config,
         narration=set(normalized_words(text))
         for item in items:
             words=normalized_words(item['text'])
+            if allow_unmatched_empty_narration and not narration:
+                warnings.append(f'Scene {label} has no spoken words to match its label; review the on-screen text')
+                continue
             if not words or len(words)>cfg.max_text_words:
                 problems.append(f'Scene {label} text item needs one to {cfg.max_text_words} words')
             if not set(words)<=narration or re.search(r'[.!?](?:\s|$)',item['text']):
                 problems.append(f'Scene {label} text items must be short narration keywords or numbers, not sentences')
-        if index==0 and hook is not None:
+        if index==0 and hook is not None and not (allow_unmatched_empty_narration and not normalized_words(hook['text'])):
             hook_words=set(normalized_words(hook['text']))
             if not any(item['role']=='headline' and normalized_words(item['text']) and set(normalized_words(item['text']))<=hook_words for item in items):
                 problems.append('First scene needs a headline made from the hook words')

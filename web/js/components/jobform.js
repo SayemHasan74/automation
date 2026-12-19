@@ -384,25 +384,9 @@ export function jobform(compact = false) {
         value: v.name,
         label: `${v.name} · ${v.locale} · ${v.gender}`
       }))], overrides.voice || '', 'voice');
-      const rate = bind(h('input', {
-          type: 'range',
-          min: -50,
-          max: 50,
-          value: parseInt(overrides.rate) || 0,
-          'aria-label': 'Voice rate'
-        })),
-        pitch = bind(h('input', {
-          type: 'range',
-          min: -50,
-          max: 50,
-          value: parseInt(overrides.pitch) || 0,
-          'aria-label': 'Voice pitch'
-        }));
-      rate.addEventListener('input', () => overrides.rate =
-        `${Number(rate.value)>=0?'+':''}${rate.value}%`);
-      pitch.addEventListener('input', () => overrides.pitch =
-        `${Number(pitch.value)>=0?'+':''}${pitch.value}Hz`);
-      extras.append(field('Rate', rate), field('Pitch', pitch), button('Play voice preview',
+      const instruct = bind(h('textarea', {'aria-label':'Narrator instructions'}, overrides.instruct || ''));
+      instruct.addEventListener('input', () => overrides.instruct = instruct.value);
+      extras.append(field('Narrator instructions', instruct), button('Play voice preview',
         async () => {
           const config = await api('/config/schema');
           const chosen = style.value === 'auto' ? (config.values.style.default_profile ||
@@ -411,8 +395,7 @@ export function jobform(compact = false) {
           const settings = JSON.parse(profile.files['voice.json']?.content || '{}');
           const result = await api('/voices/preview', 'POST', {
             voice: voice.value || settings.voice || config.values.tts.voice,
-            rate: overrides.rate || settings.rate || config.values.tts.rate,
-            pitch: overrides.pitch || settings.pitch || config.values.tts.pitch
+            instruct: overrides.instruct || settings.instruct || config.values.tts.instruct
           });
           const player = h('audio', {
             src: result.url,

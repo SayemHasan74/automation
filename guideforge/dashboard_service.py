@@ -28,28 +28,18 @@ class DashboardService:
             db.close()
 
     def voices(self, lang: str = '') -> list[dict[str,str]]:
-        with self._voice_lock:
-            if time.monotonic()-self._voices[0]>=3600 or not self._voices[1]:
-                from guideforge.providers.tts.edge_tts import list_edge_voices
-                try:
-                    values = asyncio.run(list_edge_voices())
-                except Exception as exc:
-                    raise ServiceError('voices_unavailable','Voice listing is unavailable. Check the connection and retry.',503) from exc
-                self._voices = (time.monotonic(), [{'name':v['ShortName'],'locale':v['Locale'],'gender':v['Gender']} for v in values])
-            return [dict(v) for v in self._voices[1] if v['locale'].lower().startswith(lang.lower())]
+        return [{'name':name,'locale':'en','gender':'Male'} for name in ('p237',) if not lang or 'en'.startswith(lang)]
 
     def voice_preview(self, body: dict) -> dict:
         voice = body.get('voice')
-        rate, pitch = body.get('rate','+0%'), body.get('pitch','+0Hz')
-        if not isinstance(voice,str) or not voice.strip() or not isinstance(rate,str) or not re.fullmatch(r'[+-]\d{1,3}%',rate) or not isinstance(pitch,str) or not re.fullmatch(r'[+-]\d{1,3}Hz',pitch):
-            raise ServiceError('voice_settings','Choose a voice, a rate such as +0%, and a pitch such as +0Hz.')
+        if voice not in {'p237'}:raise ServiceError('voice_settings','Choose p237.')
         from guideforge.providers.registry import get_provider
         path = self.service.data/'previews'/(uuid4().hex+'.wav')
         path.parent.mkdir(parents=True,exist_ok=True)
         provider = get_provider('tts',self.service.config.providers.tts,config=self.service.config)
         text=body.get('text') or 'Here is a preview of your GuideForge voice.'
         if not isinstance(text,str) or len(text)>500:raise ServiceError('voice_preview','Use a sample of 500 characters or fewer.')
-        result = provider.synthesize(text,path,voice=voice,rate=rate,pitch=pitch,**({'volume':body['volume']} if body.get('volume') else {}))
+        result = provider.synthesize(text,path,voice=voice,instruct=body.get('instruct') or self.service.config.tts.instruct)
         return {'url':'/api/voice-previews/'+path.name,'duration_ms':result.duration_ms,'fake':self.service.config.providers.tts=='fake'}
 
     def platforms(self) -> dict:
@@ -85,19 +75,16 @@ class DashboardService:
         service = self.service
         folder = service.job_dir(job)
         if kind=='voice':
-            if set(body)-{'voice','rate_pct','pitch_hz'} or not body:
-                raise ServiceError('voice_settings','Choose a voice, rate or pitch to change.')
+            if set(body)-{'voice','instruct'} or not body:
+                raise ServiceError('voice_settings','Choose a speaker or narrator instructions.')
             values = {}
             if 'voice' in body:
                 if not isinstance(body['voice'],str) or not body['voice'].strip():
                     raise ServiceError('voice_settings','Voice must be a nonempty name.')
                 values['voice'] = body['voice']
-            for field, suffix, target in [('rate_pct','%','rate'),('pitch_hz','Hz','pitch')]:
-                if field in body:
-                    value = body[field]
-                    if type(value) is not int or not -100<=value<=100:
-                        raise ServiceError('voice_settings','Rate and pitch must be whole numbers from -100 to 100.')
-                    values[target] = f'{value:+d}'+suffix
+            if 'instruct' in body:
+                if not isinstance(body['instruct'],str):raise ServiceError('voice_settings','Instructions must be text.')
+                values['instruct']=body['instruct']
             set_job_overrides(job,config=service.config,root=service.root,**values)
             return {'saved':True,'from_stage':'voice'}
         if set(body)-{'music_track','music_mood','music_gain_db','sfx_gain_db'} or not body or ('music_track' in body and 'music_mood' in body):

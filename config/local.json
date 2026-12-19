@@ -1,0 +1,47 @@
+{
+  "llm": {
+    "models": {
+      "script": "gpt-6-luna",
+      "default": "gpt-6-luna"
+    },
+    "model_choices": [
+      "any-name"
+    ],
+    "extra_args": []
+  },
+  "schedule": {
+    "time": "19:00"
+  },
+  "limits": {
+    "max_llm_calls_per_day": 300,
+    "max_videos_per_day": 200,
+    "max_images_per_day": 80
+  },
+  "app": {
+    "tool_search_paths": [
+      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
+      "/opt/homebrew/bin",
+      "/usr/bin"
+    ]
+  },
+  "platforms": {
+    "enabled": [
+      "youtube",
+      "facebook",
+      "instagram",
+      "tiktok"
+    ]
+  },
+  "publish": {
+    "modes": {
+      "facebook": "api_draft",
+      "youtube": "api_private"
+    }
+  },
+  "images": {
+    "max_per_video": 20
+  },
+  "transcribe": {
+    "cpu_model": "medium"
+  }
+}

@@ -85,7 +85,7 @@ def test_publish_failure_isolation_and_quota(workspace: Any,monkeypatch: Any) ->
     root,cfg,job=ready(workspace);cfg.publish.allow_public=True
     # A non-fake TTS config marks this as a real publishing run, without running TTS.
     with closing(connect(root/'data/guideforge.db')) as db:
-        snap=json.loads(db.execute('SELECT config_snapshot_json FROM jobs WHERE id=?',(job,)).fetchone()[0]);snap['providers']['tts']='edge_tts'
+        snap=json.loads(db.execute('SELECT config_snapshot_json FROM jobs WHERE id=?',(job,)).fetchone()[0]);snap['providers']['tts']='local'
         with db:db.execute('UPDATE jobs SET config_snapshot_json=? WHERE id=?',(json.dumps(snap),job))
     original=module.get_provider;calls=[]
     class Failed:

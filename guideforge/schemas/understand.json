@@ -295,6 +295,92 @@
         "source_bounds"
       ],
       "additionalProperties": false
+    },
+    "vehicle_identities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "in_game",
+              "inspiration",
+              "source_label",
+              "unknown"
+            ]
+          },
+          "evidence": {
+            "type": "string",
+            "enum": [
+              "spoken",
+              "on_screen",
+              "mixed",
+              "none",
+              "visual_research"
+            ]
+          },
+          "evidence_text": {
+            "type": "string"
+          },
+          "real_life_name": {
+            "type": "string"
+          },
+          "gta_name": {
+            "type": "string"
+          },
+          "game_name": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "source_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "moment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "evidence",
+          "evidence_text",
+          "real_life_name",
+          "gta_name",
+          "game_name",
+          "confidence",
+          "source_urls",
+          "moment_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "subject_scope": {
+      "type": "string",
+      "enum": [
+        "single_vehicle",
+        "multiple_vehicles",
+        "other"
+      ]
+    },
+    "instruction_reading": {
+      "type": "string"
     }
   },
   "required": [

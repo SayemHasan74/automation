@@ -26,7 +26,7 @@ def registry() -> ProviderRegistry:
     from guideforge.providers.llm.codex_cli import CodexCLI
     from guideforge.providers.transcribe.fake import FakeTranscriber
     from guideforge.providers.tts.fake import FakeTTS
-    from guideforge.providers.tts.edge_tts import EdgeTTS
+    from guideforge.providers.tts.local import LocalTTS
     from guideforge.providers.image.fake import FakeImage
     from guideforge.providers.image.codex_imagegen import CodexImagegen
     from guideforge.providers.image.diffusers_local import DiffusersLocal
@@ -49,7 +49,7 @@ def registry() -> ProviderRegistry:
         result.register(kind,"fake")(cls)
     result.register("publish","export")(ExportPublisher)
     result.register("llm","codex_cli")(CodexCLI)
-    result.register("tts","edge_tts")(EdgeTTS)
+    result.register("tts","local")(LocalTTS)
     for kind,name,cls in [("image","codex_imagegen",CodexImagegen),("image","diffusers_local",DiffusersLocal),("depth","fake",FakeDepth),("depth","gradient",GradientDepth),("depth","depth_anything",DepthAnything)]:
         result.register(kind,name)(cls)
     result.register("download","ytdlp")(YtdlpDownloader)

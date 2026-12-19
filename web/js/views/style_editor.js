@@ -333,29 +333,9 @@ export function view(route) {
           label: `${v.locale} · ${v.gender} · ${v.name}`
         }))], values.voice || '');
         const form = h('div', {}, field('Voice', voice));
-        const sliders = {};
-        for (const [key, unit, min, max] of [
-            ['rate', '%', -50, 50],
-            ['pitch', 'Hz', -30, 30],
-            ['volume', '%', -50, 50]
-          ]) {
-          const slider = h('input', {
-              type: 'range',
-              min,
-              max,
-              value: parseInt(values[key]) || 0
-            }),
-            value = h('span', {}, slider.value + unit);
-          slider.addEventListener('input', () => text(value, slider.value + unit));
-          sliders[key] = slider;
-          form.append(field(key, h('div', {
-            class: 'row'
-          }, slider, value)));
-        }
-        const read = () => ({
-          voice: voice.value,
-          ...Object.fromEntries(Object.entries(sliders).map(([key, input]) => [key, `${Number(input.value)>=0?'+':''}${input.value}${key==='pitch'?'Hz':'%'}`]))
-        });
+        const instruct = h('textarea', {}, values.instruct || 'calm, steady, clear documentary narrator');
+        form.append(field('Narrator instructions', instruct));
+        const read = () => ({voice:voice.value, speaker:voice.value, instruct:instruct.value});
         holder.append(form, tools(filename, read, form), button('Play sample with these settings', () => play(read())));
       } else if (tab === 'Reference images') {
         const refs = Object.keys(files).filter(k => k.startsWith('refs/')).sort();
@@ -458,9 +438,7 @@ export function view(route) {
       const voiceSettings = JSON.parse(files['voice.json']?.content || '{}');
       const result = await api('/voices/preview', 'POST', {
         voice: settings.voice || voiceSettings.voice || config.values.tts.voice,
-        rate: settings.rate || voiceSettings.rate || config.values.tts.rate,
-        pitch: settings.pitch || voiceSettings.pitch || config.values.tts.pitch,
-        volume: settings.volume || voiceSettings.volume || config.values.tts.volume,
+        instruct: settings.instruct || voiceSettings.instruct || config.values.tts.instruct,
         text: settings.text
       });
       modal('Voice preview', h('audio', {

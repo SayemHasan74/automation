@@ -21,6 +21,8 @@ def test_unknown_identity_is_researched_again_with_individual_frames_and_map_bou
     monkeypatch.setattr('guideforge.car_evidence.extract_frame',extract)
     data={'topic':'Vehicle guide','game_context':'GTA','key_moments':[{'id':'hero','kind':'gameplay','time_s':2,'description':'Car front and side','vehicle_visibility':'full_three_quarter'},{'id':'map1','kind':'map','time_s':5,'zoom_rank':1,'description':'Map and area label','source_bounds':[0,0,1,1]}]}
     good={'vehicle_identity':{'name':'Example Make Model','kind':'inspiration','evidence':'visual_research','evidence_text':'Matching body and headlights','real_life_name':'Example Make Model','gta_name':'Example GTA Vehicle','game_name':'GTA Online','confidence':'medium','source_urls':['https://example.test/vehicle-reference']},'map_location':{'area_name':'Harbor District','evidence_text':'Visible source map label','landmarks':['garage by the water'],'reference_moment_ids':['map1'],'navigable':True,'source_bounds':[.1,.2,.9,.8]}}
+    good.update(subject_scope='single_vehicle',instruction_reading='One vehicle is the focus.',
+                vehicle_identities=[{**good['vehicle_identity'],'moment_ids':['hero']}])
     bad=deepcopy(good);bad['vehicle_identity'].update(name='',kind='unknown',evidence='none',confidence='low')
     calls=[]
     def complete(task: str,prompt: str,**options: Any) -> LLMResult:

@@ -73,7 +73,7 @@ Edit `style/style_guide.md`, `style/visual.json`, pronunciation and feedback rul
 ```sh
 python run.py styles list
 python run.py voices list --lang en
-python run.py voices set en-GB-RyanNeural
+python run.py voices set "p237"
 python run.py bg add background.mp4 --name waterfront
 python run.py bg set waterfront.mp4
 python run.py music add music.mp3 --mood calm
@@ -186,3 +186,14 @@ The dark, lime-accent interface follows the supplied demo and adapts to phones. 
 On macOS, double-click `Start GuideForge.command` in the project folder. On Windows, double-click `Start GuideForge.bat`. These use this checkout and its virtual environment, start the app in the background if needed, and open Home; closing the launcher does not stop the app. A second launch reuses the running server. Run the platform setup script first on a fresh clone. The launcher does not pull Git updates or start a video.
 
 Desktop launchers use optional `app.tool_search_paths` from ignored `config/local.json` to find tools installed outside the normal desktop PATH. Set this to your installed tools' directories; executable discovery still uses `shutil.which`. These machine paths are never committed.
+
+
+Local narration setup: on Mac run `.venv/bin/python -m pip install -r requirements.txt`.
+On Windows run `.venv\Scripts\python.exe -m pip install -r requirements.txt`.
+Install ffmpeg using `brew install ffmpeg` (Mac) or `winget install Gyan.FFmpeg` (Windows).
+Run `python run.py voices prepare` once while online to download and warm-load voice models.
+Piper VCTK p237 is stored under data/voice-models/piper.
+Run `python run.py voices prepare` to download it on a fresh installation.
+Select it with `python run.py voices set "p237" --style car-guide`.
+Configure `tts.speed` for narration speed. Generated pieces are cached locally.
+Generation loads local files only. Prepare models and the transcription model before disconnecting.

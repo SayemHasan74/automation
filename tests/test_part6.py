@@ -330,7 +330,7 @@ def test_real_layers_are_manifested_and_cached(workspace: Any) -> None:
 def test_gpu_flags() -> None:
     stages={s.name:s for s in get_stages()}
     assert stages['transcribe'].uses_gpu and stages['visuals'].uses_gpu
-    assert not stages['script'].uses_gpu and stages['visuals'].reads==['scene_plan','understand','voice']
+    assert not stages['script'].uses_gpu and stages['visuals'].reads==['scene_plan','understand','voice','ingest']
 
 
 @pytest.mark.codex_stub

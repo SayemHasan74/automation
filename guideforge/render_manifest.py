@@ -44,7 +44,7 @@ def build_manifest(ctx: JobContext,*,warnings: list[str] | None = None) -> dict[
     visual_style=ctx.style['visual.json'];motion=merge(motion_defaults(),visual_style.get('motion',{}))
     motion['depth_segments']=list(ctx.config.render.depth_segments)
     public=ctx.stage_dir('render')/'public'
-    assets,background=prepare_public(visuals,ctx.stage_dir('visuals'),public,ctx.root,motion,visual_style.get('background',{}).get('file') or visual_style.get('background',{}).get('active',''))
+    assets,background=prepare_public(visuals,ctx.stage_dir('visuals'),public,ctx.root,motion,visual_style.get('background',{}).get('file') or visual_style.get('background',{}).get('active',''),allow_map_video=visual_style.get('guide',{}).get('map_mode')!='discrete')
     from guideforge.fonts import copy_fonts,resolve_font,missing_glyphs
     from guideforge.text_schedule import schedule_text_items,text_defaults,caption_defaults
     fonts=copy_fonts(visual_style,public,root=ctx.root)

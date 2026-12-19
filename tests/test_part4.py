@@ -177,7 +177,7 @@ def test_one_repair_then_fail_and_success() -> None:
     ctx=SimpleNamespace(complete=complete)
     with pytest.raises(ValidationFailure,match='bad draft'):
         draft_with_repair(ctx,'script','ORIGINAL',load_schema('script'),lambda _:['bad draft'])
-    assert len(calls)==2 and calls[1].startswith('ORIGINAL') and 'YOUR PREVIOUS DRAFT HAD THESE PROBLEMS:' in calls[1]
+    assert len(calls)==2 and calls[1].startswith('ORIGINAL') and 'Your previous draft failed these checks:' in calls[1]
     checks=iter([['repair this'],[]]);calls.clear()
     assert draft_with_repair(ctx,'script','ORIGINAL',load_schema('script'),lambda _:next(checks))=={}
     assert len(calls)==2
@@ -222,7 +222,8 @@ def test_fake_stages_do_not_call_provider_and_hand_edits_work(workspace: Any,mon
     (folder/'notes.txt').write_text('Use simpler language.',encoding='utf-8')
     run_job(job,config=cfg,root=root,up_to='scene_plan')
     assert (folder/'05_script/v2/.done').exists() and (folder/'06_scene_plan/v2/.done').exists()
-    assert not (folder/'04_research_factcheck/v2').exists()
+    assert (folder/'04_research_factcheck/v2/.done').exists()
+    assert (folder/'03_understand/v2/.done').exists()
 
 
 def test_risk_and_insufficient_claims_stop_pipeline(workspace: Any) -> None:
@@ -264,7 +265,7 @@ def test_repair_with_codex_process_stub(workspace: Any,monkeypatch: Any) -> None
         with pytest.raises(ValidationFailure):
             draft_with_repair(ctx,'script','Initial prompt',load_schema('script'),lambda draft:check_script(draft,fake_claims(),'','',cfg))
         calls=[r for line in record.read_text(encoding='utf-8').splitlines() if (r:=json.loads(line))['command']=='exec']
-        assert len(calls)==2 and 'YOUR PREVIOUS DRAFT HAD THESE PROBLEMS:' in calls[1]['stdin']
+        assert len(calls)==2 and 'Your previous draft failed these checks:' in calls[1]['stdin']
     finally:
         process_state.cache_clear()
 

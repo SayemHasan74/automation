@@ -5,8 +5,8 @@
 ```sh
 python run.py styles list
 python run.py styles new calm --from default
-python run.py voices set en-GB-SoniaNeural --style calm
-python run.py voices set en-GB-RyanNeural
+python run.py voices set Aiden --style calm
+python run.py voices set Aiden
 python run.py make VIDEO_OR_URL --style calm --notes "calm tone" --notes-file notes.txt --script-file owner.txt --up-to voice --force
 python run.py make --script-file owner.txt --up-to voice
 python run.py jobs notes JOB_ID "Use a calm tone"
@@ -14,7 +14,7 @@ python run.py jobs notes JOB_ID "Keep the closer short" --append
 python run.py jobs script JOB_ID --file owner.txt
 python run.py jobs resume JOB_ID --from-stage script --up-to voice
 python run.py voices list --lang en --gender Male
-python run.py voices preview en-GB-RyanNeural --text "Here is the secret spot most players miss in GTA six." --rate +0% --pitch +0Hz
+python run.py voices preview Aiden --text "Here is the secret spot most players miss in GTA six." --rate +0% --pitch +0Hz
 python run.py jobs show JOB_ID --stage voice
 ```
 

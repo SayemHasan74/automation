@@ -8,7 +8,7 @@ Direct commands skip classification:
 - `python run.py redo JOB scene_plan --feedback "Use calmer camera moves"`
 - `python run.py redo JOB scene scene_1 --feedback "Use a faster whip transition and a bigger headline"`
 - `python run.py redo JOB scene scene_1 --reroll`
-- `python run.py redo JOB voice --rate -10% --voice en-GB-RyanNeural`
+- `python run.py redo JOB voice --rate -10% --voice Aiden`
 - `python run.py redo JOB --from-stage render`
 
 Script feedback writes `redo/script.txt` and reruns from script. Overall plan feedback writes `redo/scene_plan.txt` and reruns from scene plan. A scene patch preserves its id and beat ids, validates the whole resulting plan, creates a patched plan version, and reruns visuals, render and QC. Other scene images reuse their cache entries; a transition/text-only change may reuse the target image too. A reroll increments only that scene's seed attempt and composition variant in `rerolls.json`, generating a new picture for that scene. Voice overrides live in `voice_override.json` and win over profile and config settings; beat speech caches reuse unchanged settings/text.

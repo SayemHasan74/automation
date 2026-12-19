@@ -8,7 +8,6 @@ jsonschema
 Pillow
 faster-whisper
 av<19
-edge-tts
 
 numpy
 opencv-python-headless
@@ -24,3 +23,7 @@ google-auth-httplib2
 fastapi==0.167.0
 uvicorn==0.56.0
 python-multipart==0.0.34
+
+soundfile
+num2words
+piper-tts>=1.3,<2

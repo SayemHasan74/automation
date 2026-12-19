@@ -43,6 +43,14 @@
               "reference_strength": {
                 "type": "string",
                 "x-vocab": "reference_strengths"
+              },
+              "map_reference_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "description": "For a still-map scene, matching source frame IDs for this destination in wide-to-close order. Otherwise return an empty array."
               }
             },
             "required": [
@@ -50,7 +58,8 @@
               "key_frame_id",
               "image_prompt",
               "depth_hint",
-              "reference_strength"
+              "reference_strength",
+              "map_reference_ids"
             ],
             "additionalProperties": false
           },

@@ -62,13 +62,13 @@ def test_full_car_is_preferred_and_closest_map_is_retained(tmp_path: Path) -> No
         maps.append({'id':str(rank),'kind':'map','time_s':rank,'zoom_rank':rank,'quality_score':4,'map_marker_visible':True,'file':path.name})
     selected=map_frames(maps,tmp_path,{**policy,'map_max_views':3})
     assert selected[0]['zoom_rank']==0 and selected[-1]['zoom_rank']==4
-    assert map_frames(maps,tmp_path,{**policy,'map_max_views':1})[0]['zoom_rank']==4
+    assert len(map_frames(maps,tmp_path,{**policy,'map_max_views':1}))==len(maps)
     for car in (False,True):
         moment=understanding_schema(car)['properties']['key_moments']['items']
         assert set(moment['required'])==set(moment['properties'])
 
 
-def test_location_views_survive_extraction_and_missing_coverage_is_repaired() -> None:
+def test_location_views_survive_extraction_without_blocking_incomplete_coverage() -> None:
     from types import SimpleNamespace
     from guideforge.car_guide import source_moments,enforce_plan,location_frames
     from guideforge.part4_artifacts import draft_with_repair
@@ -94,8 +94,7 @@ def test_location_views_survive_extraction_and_missing_coverage_is_repaired() ->
         except ValidationFailure as exc:return [str(exc)]
         return []
     result=draft_with_repair(SimpleNamespace(complete=complete),'scene_plan','Use source-specific approach views',{},validate,repair_attempts=3)
-    assert result==good and len(calls)==2
-    assert 'One place image is insufficient' in calls[1]
+    assert result==bad and len(calls)==1
 
 
 def test_map_views_adapt_to_source_count_and_short_narration() -> None:
@@ -113,7 +112,7 @@ def test_map_views_adapt_to_source_count_and_short_narration() -> None:
         assert enforce_plan(plan,maps[:count],policy)['scenes']
     def complete(task: str,prompt: str,**options: object) -> LLMResult:
         assert 'outfit_changed' in options['schema']['required']
-        assert 'outfit is unchanged' in prompt
+        assert 'clothing and hair are not rejection checks' in prompt
         return LLMResult('',{'faithful':True,'visibly_redrawn':True,'hero_shot_ok':True,'outfit_changed':False,'hairstyle_changed':False,'issues':['Outfit is unchanged']},'fake',{})
     verdict=review_image(SimpleNamespace(config=SimpleNamespace(llm=SimpleNamespace(provider='codex_cli')),complete=complete),Path('source.png'),Path('new.png'),policy)
     assert verdict['outfit_changed'] is False

@@ -1,10 +1,10 @@
 {
   "video_kind": "GTA car guide",
   "audience": "Players looking for vehicle locations and reliable car details",
-  "structure_hint": "Named first-person opening: Today I am gonna show you how to get a/the supported car; complete source map zoom or available map screenshots; full approach and landmark directions; demonstrated entrance and interactions; obtain and drive away; brief closer. Aim around 45 seconds with no forced 30-second cap.",
+  "structure_hint": "Named first-person opening: Today I am gonna show you how to get a/the supported car; still source-map screenshots only: preferably wide, middle and close, with one clear view sufficient; full approach and landmark directions; demonstrated entrance and interactions; obtain and drive away; brief closer. Aim around 45 seconds with no forced 30-second cap.",
   "scene_needs": [
     "Matching actual source gameplay frames preserving the vehicle, container and location.",
-    "The COMPLETE usable continuous source map zoom from its actual widest view to final useful close location; otherwise up to three readable actual source map screenshots, with fewer allowed."
+    "Still screenshots of every relevant destination map: prefer the widest, intermediate and closest source views; use one or two when fewer are available. No original video zoom clips or fabricated zoom views."
   ],
   "packaging_wording": "Describe the actual vehicle and location, distinguish shown versus reported requirements, and disclose unverified claims and source/generated imagery separately.",
   "must_include": [
@@ -21,5 +21,5 @@
     "Assuming every source guide uses a container, trailer or the same interaction",
     "Cropped rear-only car hero shots"
   ],
-  "description": "Reusable Thrax-style car-location recipe: source-based regenerated art, real maps, purple tropical 3D headlines, Ryan voice and synchronized captions."
+  "description": "Reusable Thrax-style car-location recipe: source-based regenerated art, real maps, purple tropical 3D headlines, VCTK p237 voice and synchronized captions."
 }

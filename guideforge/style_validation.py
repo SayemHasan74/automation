@@ -20,8 +20,7 @@ def validate(root: Path,file: str,value: dict) -> None:
     if file=='topic.json':schema=shape(default_topic())
     elif file=='pronunciation.json':schema={'type':'object','additionalProperties':{'type':'string'}}
     elif file=='voice.json':
-        schema={'type':'object','properties':{key:{'type':'string'} for key in ('voice','rate','pitch','volume')},'additionalProperties':False}
-        schema['properties']['rate']['pattern']=r'^(?:[+-]\d{1,3}%)?$';schema['properties']['pitch']['pattern']=r'^(?:[+-]\d{1,3}Hz)?$';schema['properties']['volume']['pattern']=r'^(?:[+-]\d{1,3}%)?$'
+        schema={'type':'object','properties':{key:{'type':'string'} for key in ('voice','speaker','instruct')},'additionalProperties':False}
     else:
         sample=json.loads((root/'style/visual.json').read_text(encoding='utf-8'));schema=shape(sample);schema['properties']['image_avoid']={'type':'array','items':{'type':'string'}};schema['properties']['image_style']={'type':'object','properties':{'look':{'type':'string'},'avoid':{'type':'string'}},'additionalProperties':False}
         if 'guide' in schema['properties']:

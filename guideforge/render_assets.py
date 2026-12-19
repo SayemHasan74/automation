@@ -39,7 +39,7 @@ def contained_file(base: Path,relative: str,scene_id: str) -> Path:
     return source
 
 
-def prepare_public(visuals: dict[str,Any],visuals_dir: Path,public: Path,root: Path,motion: dict[str,Any],active_background: str = "") -> tuple[dict[str,dict[str,Any]],str]:
+def prepare_public(visuals: dict[str,Any],visuals_dir: Path,public: Path,root: Path,motion: dict[str,Any],active_background: str = "", *, allow_map_video: bool = True) -> tuple[dict[str,dict[str,Any]],str]:
     public.mkdir(parents=True,exist_ok=True);result={};used=set()
     for scene in visuals['scenes']:
         identifier=scene['scene_id'];safe=sanitize_name(identifier)
@@ -52,7 +52,7 @@ def prepare_public(visuals: dict[str,Any],visuals_dir: Path,public: Path,root: P
                 destination=target/f'{key}.png'
                 with Image.open(source) as opened:opened.save(destination,format='PNG')
                 item[key]=destination.relative_to(public).as_posix()
-        if scene.get('source_map_clip'):
+        if allow_map_video and scene.get('source_map_clip'):
             source=contained_file(visuals_dir,scene['source_map_clip'],identifier);destination=target/'map_zoom.mp4';shutil.copyfile(source,destination)
             item['map_video']=destination.relative_to(public).as_posix()
         if scene.get('source_map_files'):

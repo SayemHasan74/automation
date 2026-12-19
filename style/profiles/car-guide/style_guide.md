@@ -12,7 +12,7 @@ These are the saved defaults for every job that selects car-guide. Apply the own
 ## Original narration — direct viewer instructions
 
 - Write fresh wording; do not copy the source narration or name its creator in the spoken video unless the owner requests attribution or required credit calls for it.
-- Start directly with the supported vehicle name, or an accurate vehicle description when its name is unconfirmed, and what the viewer will learn. A short friendly presenter intro is allowed: Today I will show you where to find this car. Avoid long channel intros or generic route-planning filler.
+- Start directly with the supported vehicle name, or an accurate vehicle description when its name is unconfirmed, and what the viewer will learn. Use the mandatory named opening specified below. Avoid long channel intros or generic route-planning filler.
 - Address the viewer as you/your and give action commands. Never say the video, footage, clip, the player does, the character then, or describe the source as if reacting to it. Convert observed actions into instructions: The player opens the door becomes Open the door.
 - Give concrete directions and landmarks in the correct order. Explain the supported approach, interaction, collection and keeping steps. Mention real-world inspiration only when reliable.
 - Be concise, direct and energetic. Normally aim for 30–60 seconds, following the configured target. Allow more time when map clarity or real steps require it; never add invented facts or repeat filler to hit a word count.
@@ -22,8 +22,8 @@ These are the saved defaults for every job that selects car-guide. Apply the own
 ## Real maps and location clarity
 
 - Show the real source map, starting at useful regional context and ending at a clear close view of the location. Never invent roads, geography, landmarks or an exact marker.
-- In automatic map mode, prefer a usable source map-zoom portion: remove the original sound, slow it when useful, and hold the final close view. When that clip cannot fit clearly, use the real wide/intermediate/close source screenshots with a smooth transition and final hold.
-- Discrete-view mode remains available when the owner wants separate held map screenshots instead of a moving zoom. Prefer three distinct useful views when available. One or two clear source views are enough; do not fabricate missing views or fail on their count.
+- Never replay the source map video or its moving zoom. Use separate held still screenshots: preferably wide, intermediate and close, with one clear available view sufficient.
+- Use discrete-view mode for car guides with separate held map screenshots. Prefer three distinct useful views when available. One or two clear source views are enough; do not fabricate missing views or fail on their count.
 - Keep map geography and location consistent from wide through intermediate to the MOST zoomed-in useful source view. Use multiple sharp screenshots when one view is unclear, and hold the final close location. Do not use a random mid-zoom frame as the final map.
 - Keep headline text and captions outside the map card and away from its marker. Preserve visible watermarks and legally required credit.
 - Flag inadequate map coverage for review and request a missing view or a suitable licensed map when needed. Do not present an uncertain location as precise.
@@ -50,7 +50,7 @@ These are the saved defaults for every job that selects car-guide. Apply the own
 
 ## Voice and captions
 
-- Use Microsoft Edge TTS en-GB-RyanNeural around +15% speed, with small adjustments only for natural delivery. Report failure instead of silently switching voices.
+- Use the local Piper VCTK p237 narrator consistently throughout.
 - Generate new narration; never reuse the source video's soundtrack.
 - Use large, accurate, synchronized captions in steady three-word phrases with the spoken word highlighted. Keep them below the picture and away from the car or map marker.
 
@@ -68,13 +68,13 @@ These are the saved defaults for every job that selects car-guide. Apply the own
 
 ## Named introduction and useful location coverage
 
-- Open with a brief promise such as Today I will show you how to find the [supported model]-inspired car, using only the real-life inspiration supported by this source and usable identity claims. Read the transcript as well as the car visuals; do not invent a model or confuse the inspiration with the in-game name. Use the supported GTA name or this car if the inspiration is unknown.
+- Open with a brief promise such as Today I will show you how to find the [supported model]-inspired car, using only the real-life inspiration supported by this source and usable identity claims. Read the transcript as well as the car visuals; do not invent a model or confuse the inspiration with the in-game name. Use the supported GTA name if the inspiration is unknown.
 - Show multiple distinct useful location views around the map: approach/landmarks, recognizable entrance or target structure, and the actual interaction/interior. This may be a garage, building, driveway, yard or container depending on the source. Preserve these features in faithful regenerated illustrations.
 - Keep short direction beats separate so each useful view has its own scene. One place image plus a map is insufficient when the source provides more actionable views. Missing coverage triggers another directing call with the specific source IDs, within the configured repair budget.
 
 ## Adaptive maps and outfit changes
 
-- Three map views are a preference, never a minimum. Fit the available readable views to narration time; use one clear location screenshot when needed, or a suitable muted source map clip. Judge usefulness by whether the viewer can find the destination, not by the number of zoom levels.
+- Three map views are a preference, never a minimum. Fit the available readable views to narration time; use one clear location screenshot when needed. Judge usefulness by whether the viewer can find the destination, not by the number of zoom levels.
 
 ## Source car name and clean guide voiceover
 
@@ -90,13 +90,13 @@ These are the saved defaults for every job that selects car-guide. Apply the own
 ## Latest introduction and map walkthrough
 
 - Say Today I'm gonna show you how to find, immediately followed by the supported car name or named inspiration, such as a [supported make]-inspired supercar. Do not introduce an unnamed this car before its name. This replaces earlier introduction examples.
-- Prefer the COMPLETE continuous source map zoom, from its real wide start to final useful close view, with enough narration time and a final hold. If unavailable, use up to three useful source screenshots; fewer are sufficient.
+- Prefer three still source screenshots per destination: the widest map, an intermediate view and the closest useful view. One or two are sufficient when that is all the source provides. Never use a source video zoom clip.
 - Aim for a clear full walkthrough around 45 seconds, not a forced sub-30-second summary. Cover the actual approach, landmarks, entrance, interactions and getting the vehicle. Allow more time within the configured maximum when needed; no filler. Keep all other car styling unchanged.
 
 ## Required identity, area and character changes
 
 - Before scripting, use individual source frames, transcript/on-screen labels and researched visual comparisons to identify the real-life inspiration and GTA vehicle. The hook names the real-life inspiration when supported, otherwise the GTA name; name both when known, and mention the actual GTA game. Never copy the brand from an example or use a generic colored-car hook in place of an identified name.
-- Speak the actual map-area/district name when readable. If absent, say this area and use real visible approach landmarks. Choose map evidence for whether viewers can locate the destination, not merely its view count. Keep the entire usable zoom or clear source screenshots.
+- Speak the actual map-area/district name when readable. If absent, say this area and use real visible approach landmarks. Choose map evidence for whether viewers can locate the destination, not merely its view count. Use clear still source screenshots.
 
 ## Owner audio reference: complete spoken walkthrough
 
@@ -121,4 +121,12 @@ The owner's approved audio reference supplied on 2026-12-14 defines the narratio
 
 ## Multiple locations and maps
 
-- MULTIPLE DESTINATIONS: Read the entire source transcript and inspect the source video maps. Identify every distinct location the narration teaches, including the vehicle location, workshop, garage or other destination, and retain the actual source map evidence for each one. Plan a separate map scene for each destination at the moment its directions are spoken. Match each source map to the correct spoken location; never substitute a workshop map for a car map, merge different destinations into one zoom sequence, or claim a map exists when the source does not show it. Use the complete useful source zoom for that destination or its clearest available real screenshots; if a destination map is missing, retain the correct landmarks and flag the missing map for review without inventing geography. Keep the rest of the car-guide preferences unchanged.
+- MULTIPLE DESTINATIONS: Read the entire source transcript and inspect the source video maps. Identify every distinct location the narration teaches, including the vehicle location, workshop, garage or other destination, and retain the actual source map evidence for each one. Plan a separate map scene for each destination at the moment its directions are spoken. Match each source map to the correct spoken location; never substitute a workshop map for a car map, merge different destinations into one zoom sequence, or claim a map exists when the source does not show it. Use the clearest available still screenshots for that destination; if a destination map is missing, retain the correct landmarks and flag the missing map for review without inventing geography. Keep the rest of the car-guide preferences unchanged.
+
+## Character
+
+- When depicting a main character, depict an adult male wearing a blue T-shirt and brown pants with black hair when visible. Preserve the actions and the car and landmarks. Do not add a character when none is needed.
+
+- MULTIPLE CARS: When the source covers more than one car, include each car and its supported identity, location, directions and useful details. Keep each car matched to its own map and location. Give each distinct destination its own appropriately timed map scene using the clearest source views available; do not impose a global map count or invent missing views.
+
+- STILL MAP POLICY: Prefer three useful source screenshots per destination (widest, intermediate, closest). Use the available one or two when three do not exist; no map-count failure. Do not use source map video, moving zoom footage or animate a crop to fabricate missing views. Speak the readable area name and keep the saved male/blue-shirt/brown-pants/black-hair appearance.

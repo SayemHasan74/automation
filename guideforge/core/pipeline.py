@@ -12,7 +12,7 @@ from guideforge.config import Config, get_config, get_platform_specs, redact
 from guideforge.core.context import JobContext
 from guideforge.core.hashing import digest, load_style
 import hashlib
-from guideforge.core.jobs import create_job, dry_config
+from guideforge.core.jobs import dry_config
 from guideforge.core.registry import get_stages
 from guideforge.core.stage import Stage, StageResult
 from guideforge.db.connection import connect, migrate
@@ -131,6 +131,7 @@ def run_job(job_id: str, from_stage: str | None = None, only_stage: str | None =
                     name='localfile'
                 if kind == 'tts':
                     kwargs={'config':cfg}
+                    if name=='local':kwargs.update(root=root,logger=logger)
                 elif kind in {'image','depth'} and name!='fake':
                     from guideforge.core.quota import Quota
                     kwargs={'config':cfg,'root':root,'job_dir':job_dir,'quota':Quota(db,cfg),'logger':logger}
@@ -322,6 +323,13 @@ def stage_input_hash(stage: Stage, ctx: JobContext, tokens: dict[str,str]) -> st
         for part in key.split('.'):
             value = value[part]
         relevant[key] = value
+    from guideforge.job_instructions import SUBJECT_STAGES, job_instruction
+    source_key=get_job(ctx.db,ctx.job_id)['source_key']
+    if stage.name in SUBJECT_STAGES and not (source_key.startswith('script:') and stage.order<=4):
+        note=job_instruction(job_dir)
+        if note:
+            relevant['user_instruction']=note
+            relevant['instruction_style']=digest({key:ctx.style[key] for key in ('topic.json','style_guide.md','visual.json','voice.json','feedback_rules.md','pronunciation.json') if key in ctx.style})
     if stage.name == 'understand':
         relevant['prompt_files'] = [(root/'prompts'/p).read_text(encoding='utf-8') for p in ('common.md','understand.md')]
         from guideforge.schemas import load_schema

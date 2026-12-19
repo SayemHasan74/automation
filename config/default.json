@@ -54,7 +54,7 @@
   },
   "providers": {
     "transcribe": "faster_whisper",
-    "tts": "edge_tts",
+    "tts": "local",
     "image": "codex_imagegen",
     "download": "ytdlp",
     "discovery": "ytdlp",
@@ -62,15 +62,16 @@
     "depth": "depth_anything"
   },
   "tts": {
-    "voice": "en-GB-RyanNeural",
-    "rate": "+0%",
-    "pitch": "+0Hz",
-    "volume": "+0%",
+    "voice": "p237",
     "beat_gap_ms": 250,
     "lead_in_ms": 300,
     "tail_ms": 700,
     "align_fallback": true,
-    "sample_rate": 48000
+    "sample_rate": 48000,
+    "instruct": "calm, steady, clear documentary narrator",
+    "mode": "sentence_group",
+    "speed": 1.15,
+    "model_path": "data/voice-models/piper-vctk/en_GB-vctk-medium.onnx"
   },
   "style": {
     "active": "default",

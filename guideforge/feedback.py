@@ -15,7 +15,7 @@ from guideforge.paths import repo_root
 from guideforge.platform_utils import atomic_text
 
 RATE=r'^[+-]\d{1,3}%$'
-VOICE=r'^[a-z]{2}-[A-Z]{2}-[A-Za-z]+Neural$'
+VOICE=r'^p237$'
 
 def validate_actions(data: dict, scenes: set[str], config: Config) -> list[str]:
     errors=[error.message for error in jsonschema.Draft202012Validator(load_schema('feedback')).iter_errors(data)]
